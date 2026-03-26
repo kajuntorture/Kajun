@@ -75,14 +75,17 @@ export default function SettingsScreen() {
   const getTierBadgeColor = (tierId: string) => {
     const colors: Record<string, string> = {
       free: '#666',
-      basic: '#6366f1',
-      pro: '#ec4899',
+      basic: '#39ff14',
+      pro: '#ff1493',
     };
     return colors[tierId] || '#666';
   };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      {/* Background App Name */}
+      <Text style={styles.backgroundText}>AwoKen</Text>
+      
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Settings</Text>
       </View>
@@ -114,7 +117,7 @@ export default function SettingsScreen() {
           <Text style={styles.sectionTitle}>Today's Usage</Text>
           <View style={styles.usageCard}>
             <View style={styles.usageItem}>
-              <Ionicons name="chatbubbles" size={24} color="#6366f1" />
+              <Ionicons name="chatbubbles" size={24} color="#39ff14" />
               <View style={styles.usageInfo}>
                 <Text style={styles.usageValue}>{user?.messages_today || 0}</Text>
                 <Text style={styles.usageLabel}>Messages sent</Text>
@@ -150,7 +153,7 @@ export default function SettingsScreen() {
               <View style={styles.tierFeatures}>
                 {tier.features.map((feature, index) => (
                   <View key={index} style={styles.featureItem}>
-                    <Ionicons name="checkmark-circle" size={16} color="#10b981" />
+                    <Ionicons name="checkmark-circle" size={16} color="#39ff14" />
                     <Text style={styles.featureText}>{feature}</Text>
                   </View>
                 ))}
@@ -165,7 +168,7 @@ export default function SettingsScreen() {
                   disabled={isLoading}
                 >
                   {isLoading && selectedTier === tier.id ? (
-                    <ActivityIndicator color="#fff" size="small" />
+                    <ActivityIndicator color="#0f0f0f" size="small" />
                   ) : (
                     <Text style={styles.subscribeButtonText}>
                       {tier.price === 0 ? 'Switch to Free' : `Upgrade to ${tier.name}`}
@@ -187,7 +190,8 @@ export default function SettingsScreen() {
         </View>
 
         <View style={styles.footer}>
-          <Text style={styles.footerText}>AI Studio v1.0</Text>
+          <Text style={styles.footerLogo}>AwoKen</Text>
+          <Text style={styles.footerText}>v1.0</Text>
           <Text style={styles.footerSubtext}>Powered by GPT, Claude & Gemini</Text>
         </View>
       </ScrollView>
@@ -199,12 +203,24 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#0f0f0f',
+    overflow: 'hidden',
+  },
+  backgroundText: {
+    position: 'absolute',
+    fontSize: 120,
+    fontWeight: 'bold',
+    color: 'rgba(57, 255, 20, 0.02)',
+    top: '40%',
+    alignSelf: 'center',
+    transform: [{ rotate: '-15deg' }],
+    zIndex: 0,
   },
   header: {
     paddingHorizontal: 16,
     paddingVertical: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#1a1a1a',
+    zIndex: 1,
   },
   headerTitle: {
     fontSize: 24,
@@ -213,6 +229,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+    zIndex: 1,
   },
   section: {
     padding: 16,
@@ -220,7 +237,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#666',
+    color: '#39ff14',
     marginBottom: 12,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -231,12 +248,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#1a1a1a',
     borderRadius: 12,
     padding: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(57, 255, 20, 0.1)',
   },
   profileAvatar: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#6366f1',
+    backgroundColor: '#39ff14',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 16,
@@ -244,7 +263,7 @@ const styles = StyleSheet.create({
   profileInitial: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#0f0f0f',
   },
   profileInfo: {
     flex: 1,
@@ -269,12 +288,14 @@ const styles = StyleSheet.create({
   tierBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#fff',
+    color: '#0f0f0f',
   },
   usageCard: {
     backgroundColor: '#1a1a1a',
     borderRadius: 12,
     padding: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(57, 255, 20, 0.1)',
   },
   usageItem: {
     flexDirection: 'row',
@@ -286,7 +307,7 @@ const styles = StyleSheet.create({
   usageValue: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#39ff14',
   },
   usageLabel: {
     fontSize: 13,
@@ -301,7 +322,7 @@ const styles = StyleSheet.create({
     borderColor: '#2a2a2a',
   },
   tierCardActive: {
-    borderColor: '#6366f1',
+    borderColor: '#39ff14',
   },
   tierHeader: {
     flexDirection: 'row',
@@ -317,11 +338,11 @@ const styles = StyleSheet.create({
   },
   tierPrice: {
     fontSize: 14,
-    color: '#6366f1',
+    color: '#39ff14',
     fontWeight: '500',
   },
   currentBadge: {
-    backgroundColor: '#10b981',
+    backgroundColor: '#39ff14',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 6,
@@ -329,7 +350,7 @@ const styles = StyleSheet.create({
   currentBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#fff',
+    color: '#0f0f0f',
   },
   tierFeatures: {
     marginBottom: 16,
@@ -345,16 +366,16 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   subscribeButton: {
-    backgroundColor: '#6366f1',
+    backgroundColor: '#39ff14',
     borderRadius: 8,
     padding: 12,
     alignItems: 'center',
   },
   subscribeButtonPro: {
-    backgroundColor: '#ec4899',
+    backgroundColor: '#ff1493',
   },
   subscribeButtonText: {
-    color: '#fff',
+    color: '#0f0f0f',
     fontSize: 14,
     fontWeight: '600',
   },
@@ -374,6 +395,16 @@ const styles = StyleSheet.create({
   footer: {
     alignItems: 'center',
     padding: 32,
+  },
+  footerLogo: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#39ff14',
+    textShadowColor: '#39ff14',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 15,
+    letterSpacing: 1,
+    marginBottom: 4,
   },
   footerText: {
     fontSize: 14,

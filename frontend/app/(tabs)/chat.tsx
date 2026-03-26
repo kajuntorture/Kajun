@@ -156,8 +156,8 @@ export default function ChatScreen() {
   const renderMessage = ({ item }: { item: Message }) => (
     <View style={[styles.messageContainer, item.role === 'user' ? styles.userMessage : styles.assistantMessage]}>
       {item.role === 'assistant' && (
-        <View style={[styles.avatar, { backgroundColor: selectedPersona?.avatar_color || '#6366f1' }]}>
-          <Ionicons name={getModelIcon(item.model) as any} size={16} color="#fff" />
+        <View style={[styles.avatar, { backgroundColor: '#39ff14' }]}>
+          <Ionicons name={getModelIcon(item.model) as any} size={16} color="#0f0f0f" />
         </View>
       )}
       <View style={[styles.messageBubble, item.role === 'user' ? styles.userBubble : styles.assistantBubble]}>
@@ -172,16 +172,19 @@ export default function ChatScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      {/* Background App Name */}
+      <Text style={styles.backgroundText}>AwoKen</Text>
+      
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Text style={styles.headerTitle}>AI Studio</Text>
+          <Text style={styles.headerTitle}>AwoKen</Text>
           <Text style={styles.headerSubtitle}>
             {user?.messages_today || 0} messages today
           </Text>
         </View>
         <TouchableOpacity style={styles.newChatButton} onPress={clearChat}>
-          <Ionicons name="add" size={24} color="#6366f1" />
+          <Ionicons name="add" size={24} color="#39ff14" />
         </TouchableOpacity>
       </View>
 
@@ -191,7 +194,7 @@ export default function ChatScreen() {
           style={styles.selectorButton}
           onPress={() => setShowModelPicker(!showModelPicker)}
         >
-          <Ionicons name={getModelIcon(selectedModel) as any} size={16} color="#6366f1" />
+          <Ionicons name={getModelIcon(selectedModel) as any} size={16} color="#39ff14" />
           <Text style={styles.selectorText}>{selectedModelData?.name || selectedModel}</Text>
           <Ionicons name="chevron-down" size={16} color="#666" />
         </TouchableOpacity>
@@ -200,7 +203,7 @@ export default function ChatScreen() {
           style={styles.selectorButton}
           onPress={() => setShowPersonaPicker(!showPersonaPicker)}
         >
-          <View style={[styles.personaDot, { backgroundColor: selectedPersona?.avatar_color || '#6366f1' }]} />
+          <View style={[styles.personaDot, { backgroundColor: selectedPersona?.avatar_color || '#39ff14' }]} />
           <Text style={styles.selectorText}>{selectedPersona?.name || 'Default'}</Text>
           <Ionicons name="chevron-down" size={16} color="#666" />
         </TouchableOpacity>
@@ -222,7 +225,7 @@ export default function ChatScreen() {
                 }
               }}
             >
-              <Ionicons name={MODEL_ICONS[model.provider] as any} size={18} color={model.available ? '#6366f1' : '#444'} />
+              <Ionicons name={MODEL_ICONS[model.provider] as any} size={18} color={model.available ? '#39ff14' : '#444'} />
               <Text style={[styles.dropdownText, !model.available && styles.dropdownTextDisabled]}>
                 {model.name}
               </Text>
@@ -259,7 +262,7 @@ export default function ChatScreen() {
       >
         {messages.length === 0 ? (
           <View style={styles.emptyState}>
-            <Ionicons name="chatbubbles-outline" size={64} color="#333" />
+            <Text style={styles.emptyLogo}>AwoKen</Text>
             <Text style={styles.emptyTitle}>Start a conversation</Text>
             <Text style={styles.emptySubtitle}>Ask anything to get started</Text>
           </View>
@@ -292,9 +295,9 @@ export default function ChatScreen() {
             disabled={!input.trim() || isLoading}
           >
             {isLoading ? (
-              <ActivityIndicator color="#fff" size="small" />
+              <ActivityIndicator color="#0f0f0f" size="small" />
             ) : (
-              <Ionicons name="send" size={20} color="#fff" />
+              <Ionicons name="send" size={20} color="#0f0f0f" />
             )}
           </TouchableOpacity>
         </View>
@@ -307,6 +310,17 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#0f0f0f',
+    overflow: 'hidden',
+  },
+  backgroundText: {
+    position: 'absolute',
+    fontSize: 150,
+    fontWeight: 'bold',
+    color: 'rgba(57, 255, 20, 0.02)',
+    top: '30%',
+    alignSelf: 'center',
+    transform: [{ rotate: '-15deg' }],
+    zIndex: 0,
   },
   header: {
     flexDirection: 'row',
@@ -316,14 +330,19 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#1a1a1a',
+    zIndex: 1,
   },
   headerLeft: {
     flex: 1,
   },
   headerTitle: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#39ff14',
+    textShadowColor: '#39ff14',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 15,
+    letterSpacing: 1,
   },
   headerSubtitle: {
     fontSize: 12,
@@ -337,12 +356,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#1a1a1a',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(57, 255, 20, 0.3)',
   },
   selectorRow: {
     flexDirection: 'row',
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 12,
+    zIndex: 1,
   },
   selectorButton: {
     flexDirection: 'row',
@@ -352,6 +374,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 8,
     gap: 8,
+    borderWidth: 1,
+    borderColor: '#2a2a2a',
   },
   selectorText: {
     color: '#fff',
@@ -369,6 +393,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 8,
     marginBottom: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(57, 255, 20, 0.2)',
+    zIndex: 2,
   },
   dropdownItem: {
     flexDirection: 'row',
@@ -390,6 +417,7 @@ const styles = StyleSheet.create({
   },
   chatContainer: {
     flex: 1,
+    zIndex: 1,
   },
   emptyState: {
     flex: 1,
@@ -397,11 +425,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 32,
   },
+  emptyLogo: {
+    fontSize: 48,
+    fontWeight: 'bold',
+    color: '#39ff14',
+    textShadowColor: '#39ff14',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 25,
+    letterSpacing: 2,
+    marginBottom: 16,
+  },
   emptyTitle: {
     fontSize: 20,
     fontWeight: '600',
     color: '#fff',
-    marginTop: 16,
   },
   emptySubtitle: {
     fontSize: 14,
@@ -437,19 +474,21 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   userBubble: {
-    backgroundColor: '#6366f1',
+    backgroundColor: '#39ff14',
     borderBottomRightRadius: 4,
   },
   assistantBubble: {
     backgroundColor: '#1a1a1a',
     borderBottomLeftRadius: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(57, 255, 20, 0.1)',
   },
   messageText: {
     fontSize: 15,
     lineHeight: 22,
   },
   userText: {
-    color: '#fff',
+    color: '#0f0f0f',
   },
   assistantText: {
     color: '#e0e0e0',
@@ -475,16 +514,24 @@ const styles = StyleSheet.create({
     fontSize: 15,
     maxHeight: 120,
     marginRight: 12,
+    borderWidth: 1,
+    borderColor: '#2a2a2a',
   },
   sendButton: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#6366f1',
+    backgroundColor: '#39ff14',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#39ff14',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 8,
+    elevation: 5,
   },
   sendButtonDisabled: {
     backgroundColor: '#333',
+    shadowOpacity: 0,
   },
 });

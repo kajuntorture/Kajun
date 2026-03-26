@@ -109,7 +109,7 @@ export default function HistoryScreen() {
       onLongPress={() => deleteConversation(item.id)}
     >
       <View style={styles.conversationIcon}>
-        <Ionicons name={getModelIcon(item.model) as any} size={20} color="#6366f1" />
+        <Ionicons name={getModelIcon(item.model) as any} size={20} color="#39ff14" />
       </View>
       <View style={styles.conversationContent}>
         <Text style={styles.conversationTitle} numberOfLines={1}>
@@ -131,20 +131,23 @@ export default function HistoryScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      {/* Background App Name */}
+      <Text style={styles.backgroundText}>AwoKen</Text>
+      
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Chat History</Text>
         <TouchableOpacity onPress={() => loadConversations(true)}>
-          <Ionicons name="refresh" size={24} color="#6366f1" />
+          <Ionicons name="refresh" size={24} color="#39ff14" />
         </TouchableOpacity>
       </View>
 
       {isLoading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#6366f1" />
+          <ActivityIndicator size="large" color="#39ff14" />
         </View>
       ) : conversations.length === 0 ? (
         <View style={styles.emptyState}>
-          <Ionicons name="chatbubbles-outline" size={64} color="#333" />
+          <Text style={styles.emptyLogo}>AwoKen</Text>
           <Text style={styles.emptyTitle}>No conversations yet</Text>
           <Text style={styles.emptySubtitle}>Start chatting to see your history here</Text>
         </View>
@@ -158,7 +161,7 @@ export default function HistoryScreen() {
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={() => loadConversations(true)}
-              tintColor="#6366f1"
+              tintColor="#39ff14"
             />
           }
           showsVerticalScrollIndicator={false}
@@ -172,6 +175,17 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#0f0f0f',
+    overflow: 'hidden',
+  },
+  backgroundText: {
+    position: 'absolute',
+    fontSize: 120,
+    fontWeight: 'bold',
+    color: 'rgba(57, 255, 20, 0.02)',
+    top: '35%',
+    alignSelf: 'center',
+    transform: [{ rotate: '-15deg' }],
+    zIndex: 0,
   },
   header: {
     flexDirection: 'row',
@@ -181,6 +195,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#1a1a1a',
+    zIndex: 1,
   },
   headerTitle: {
     fontSize: 24,
@@ -197,12 +212,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 32,
+    zIndex: 1,
+  },
+  emptyLogo: {
+    fontSize: 42,
+    fontWeight: 'bold',
+    color: '#39ff14',
+    textShadowColor: '#39ff14',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 20,
+    letterSpacing: 2,
+    marginBottom: 16,
   },
   emptyTitle: {
     fontSize: 20,
     fontWeight: '600',
     color: '#fff',
-    marginTop: 16,
   },
   emptySubtitle: {
     fontSize: 14,
@@ -212,6 +237,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: 16,
+    zIndex: 1,
   },
   conversationCard: {
     flexDirection: 'row',
@@ -220,12 +246,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(57, 255, 20, 0.1)',
   },
   conversationIcon: {
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+    backgroundColor: 'rgba(57, 255, 20, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -246,7 +274,7 @@ const styles = StyleSheet.create({
   },
   conversationDate: {
     fontSize: 11,
-    color: '#666',
+    color: '#39ff14',
   },
   deleteButton: {
     padding: 8,

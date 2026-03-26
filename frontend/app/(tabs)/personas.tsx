@@ -35,7 +35,7 @@ interface Model {
   available: boolean;
 }
 
-const AVATAR_COLORS = ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16'];
+const AVATAR_COLORS = ['#39ff14', '#ec4899', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16'];
 
 export default function PersonasScreen() {
   const { user } = useAuth();
@@ -47,7 +47,7 @@ export default function PersonasScreen() {
     name: '',
     system_prompt: '',
     model_preference: 'gpt-5.2',
-    avatar_color: '#6366f1',
+    avatar_color: '#39ff14',
   });
   const [isCreating, setIsCreating] = useState(false);
 
@@ -97,7 +97,7 @@ export default function PersonasScreen() {
         name: '',
         system_prompt: '',
         model_preference: 'gpt-5.2',
-        avatar_color: '#6366f1',
+        avatar_color: '#39ff14',
       });
     } catch (error: any) {
       const message = error.response?.data?.detail || 'Failed to create persona';
@@ -168,6 +168,9 @@ export default function PersonasScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      {/* Background App Name */}
+      <Text style={styles.backgroundText}>AwoKen</Text>
+      
       <View style={styles.header}>
         <View>
           <Text style={styles.headerTitle}>AI Personas</Text>
@@ -179,17 +182,17 @@ export default function PersonasScreen() {
           style={[styles.addButton, !canCreatePersona() && styles.addButtonDisabled]}
           onPress={() => canCreatePersona() ? setShowCreateModal(true) : Alert.alert('Limit Reached', 'Upgrade your plan to create more personas')}
         >
-          <Ionicons name="add" size={24} color="#fff" />
+          <Ionicons name="add" size={24} color="#0f0f0f" />
         </TouchableOpacity>
       </View>
 
       {isLoading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#6366f1" />
+          <ActivityIndicator size="large" color="#39ff14" />
         </View>
       ) : personas.length === 0 ? (
         <View style={styles.emptyState}>
-          <Ionicons name="people-outline" size={64} color="#333" />
+          <Text style={styles.emptyLogo}>AwoKen</Text>
           <Text style={styles.emptyTitle}>No personas yet</Text>
           <Text style={styles.emptySubtitle}>Create custom AI assistants with unique personalities</Text>
           <TouchableOpacity style={styles.createButton} onPress={() => setShowCreateModal(true)}>
@@ -280,7 +283,7 @@ export default function PersonasScreen() {
                     onPress={() => setNewPersona(prev => ({ ...prev, avatar_color: color }))}
                   >
                     {newPersona.avatar_color === color && (
-                      <Ionicons name="checkmark" size={16} color="#fff" />
+                      <Ionicons name="checkmark" size={16} color="#0f0f0f" />
                     )}
                   </TouchableOpacity>
                 ))}
@@ -293,7 +296,7 @@ export default function PersonasScreen() {
               disabled={isCreating}
             >
               {isCreating ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color="#0f0f0f" />
               ) : (
                 <Text style={styles.submitButtonText}>Create Persona</Text>
               )}
@@ -309,6 +312,17 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#0f0f0f',
+    overflow: 'hidden',
+  },
+  backgroundText: {
+    position: 'absolute',
+    fontSize: 120,
+    fontWeight: 'bold',
+    color: 'rgba(57, 255, 20, 0.02)',
+    top: '35%',
+    alignSelf: 'center',
+    transform: [{ rotate: '-15deg' }],
+    zIndex: 0,
   },
   header: {
     flexDirection: 'row',
@@ -318,6 +332,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#1a1a1a',
+    zIndex: 1,
   },
   headerTitle: {
     fontSize: 24,
@@ -326,19 +341,25 @@ const styles = StyleSheet.create({
   },
   headerSubtitle: {
     fontSize: 12,
-    color: '#666',
+    color: '#39ff14',
     marginTop: 2,
   },
   addButton: {
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: '#6366f1',
+    backgroundColor: '#39ff14',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#39ff14',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 8,
+    elevation: 5,
   },
   addButtonDisabled: {
     backgroundColor: '#333',
+    shadowOpacity: 0,
   },
   loadingContainer: {
     flex: 1,
@@ -350,12 +371,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 32,
+    zIndex: 1,
+  },
+  emptyLogo: {
+    fontSize: 42,
+    fontWeight: 'bold',
+    color: '#39ff14',
+    textShadowColor: '#39ff14',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 20,
+    letterSpacing: 2,
+    marginBottom: 16,
   },
   emptyTitle: {
     fontSize: 20,
     fontWeight: '600',
     color: '#fff',
-    marginTop: 16,
   },
   emptySubtitle: {
     fontSize: 14,
@@ -364,19 +395,25 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   createButton: {
-    backgroundColor: '#6366f1',
+    backgroundColor: '#39ff14',
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 12,
     marginTop: 24,
+    shadowColor: '#39ff14',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 8,
+    elevation: 5,
   },
   createButtonText: {
-    color: '#fff',
+    color: '#0f0f0f',
     fontSize: 16,
     fontWeight: '600',
   },
   listContent: {
     padding: 16,
+    zIndex: 1,
   },
   personaCard: {
     flexDirection: 'row',
@@ -385,6 +422,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(57, 255, 20, 0.1)',
   },
   personaAvatar: {
     width: 48,
@@ -397,7 +436,7 @@ const styles = StyleSheet.create({
   personaInitial: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#0f0f0f',
   },
   personaContent: {
     flex: 1,
@@ -415,7 +454,7 @@ const styles = StyleSheet.create({
   },
   personaModel: {
     fontSize: 11,
-    color: '#6366f1',
+    color: '#39ff14',
   },
   deleteButton: {
     padding: 8,
@@ -430,6 +469,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: '90%',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(57, 255, 20, 0.3)',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -450,7 +491,7 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: '#39ff14',
     marginBottom: 8,
     marginTop: 16,
   },
@@ -481,15 +522,15 @@ const styles = StyleSheet.create({
     borderColor: '#2a2a2a',
   },
   modelOptionSelected: {
-    backgroundColor: 'rgba(99, 102, 241, 0.2)',
-    borderColor: '#6366f1',
+    backgroundColor: 'rgba(57, 255, 20, 0.2)',
+    borderColor: '#39ff14',
   },
   modelOptionText: {
     color: '#888',
     fontSize: 13,
   },
   modelOptionTextSelected: {
-    color: '#6366f1',
+    color: '#39ff14',
   },
   colorGrid: {
     flexDirection: 'row',
@@ -508,17 +549,22 @@ const styles = StyleSheet.create({
     borderColor: '#fff',
   },
   submitButton: {
-    backgroundColor: '#6366f1',
+    backgroundColor: '#39ff14',
     margin: 16,
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
+    shadowColor: '#39ff14',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 8,
+    elevation: 5,
   },
   submitButtonDisabled: {
     opacity: 0.7,
   },
   submitButtonText: {
-    color: '#fff',
+    color: '#0f0f0f',
     fontSize: 16,
     fontWeight: '600',
   },

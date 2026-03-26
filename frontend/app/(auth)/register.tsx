@@ -51,21 +51,26 @@ export default function Register() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
+      {/* Background App Name */}
+      <Text style={styles.backgroundText}>AwoKen</Text>
+      <Text style={styles.backgroundText2}>AwoKen</Text>
+      
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
           <View style={styles.logoContainer}>
-            <Ionicons name="sparkles" size={48} color="#6366f1" />
+            <Text style={styles.logoText}>A</Text>
           </View>
+          <Text style={styles.appName}>AwoKen</Text>
           <Text style={styles.title}>Create Account</Text>
           <Text style={styles.subtitle}>Start your AI journey today</Text>
         </View>
 
         <View style={styles.form}>
           <View style={styles.inputContainer}>
-            <Ionicons name="person-outline" size={20} color="#666" style={styles.inputIcon} />
+            <Ionicons name="person-outline" size={20} color="#39ff14" style={styles.inputIcon} />
             <TextInput
               style={styles.input}
               placeholder="Full Name"
@@ -77,7 +82,7 @@ export default function Register() {
           </View>
 
           <View style={styles.inputContainer}>
-            <Ionicons name="mail-outline" size={20} color="#666" style={styles.inputIcon} />
+            <Ionicons name="mail-outline" size={20} color="#39ff14" style={styles.inputIcon} />
             <TextInput
               style={styles.input}
               placeholder="Email"
@@ -90,7 +95,7 @@ export default function Register() {
           </View>
 
           <View style={styles.inputContainer}>
-            <Ionicons name="lock-closed-outline" size={20} color="#666" style={styles.inputIcon} />
+            <Ionicons name="lock-closed-outline" size={20} color="#39ff14" style={styles.inputIcon} />
             <TextInput
               style={styles.input}
               placeholder="Password"
@@ -114,7 +119,7 @@ export default function Register() {
             disabled={isLoading}
           >
             {isLoading ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color="#0f0f0f" />
             ) : (
               <Text style={styles.buttonText}>Create Account</Text>
             )}
@@ -136,11 +141,33 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#0f0f0f',
+    overflow: 'hidden',
+  },
+  backgroundText: {
+    position: 'absolute',
+    fontSize: 100,
+    fontWeight: 'bold',
+    color: 'rgba(57, 255, 20, 0.03)',
+    top: '10%',
+    left: -50,
+    transform: [{ rotate: '-15deg' }],
+    zIndex: 0,
+  },
+  backgroundText2: {
+    position: 'absolute',
+    fontSize: 100,
+    fontWeight: 'bold',
+    color: 'rgba(57, 255, 20, 0.03)',
+    bottom: '10%',
+    right: -50,
+    transform: [{ rotate: '-15deg' }],
+    zIndex: 0,
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
+    zIndex: 1,
   },
   header: {
     alignItems: 'center',
@@ -150,13 +177,33 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 24,
-    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+    backgroundColor: 'rgba(57, 255, 20, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 24,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(57, 255, 20, 0.3)',
+  },
+  logoText: {
+    fontSize: 40,
+    fontWeight: 'bold',
+    color: '#39ff14',
+    textShadowColor: '#39ff14',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 15,
+  },
+  appName: {
+    fontSize: 36,
+    fontWeight: 'bold',
+    color: '#39ff14',
+    marginBottom: 16,
+    textShadowColor: '#39ff14',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 20,
+    letterSpacing: 2,
   },
   title: {
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: 'bold',
     color: '#fff',
     marginBottom: 8,
@@ -188,20 +235,25 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   button: {
-    backgroundColor: '#6366f1',
+    backgroundColor: '#39ff14',
     borderRadius: 12,
     height: 52,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
+    shadowColor: '#39ff14',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 10,
+    elevation: 5,
   },
   buttonDisabled: {
     opacity: 0.7,
   },
   buttonText: {
-    color: '#fff',
+    color: '#0f0f0f',
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   footer: {
     flexDirection: 'row',
@@ -213,7 +265,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   linkText: {
-    color: '#6366f1',
+    color: '#39ff14',
     fontSize: 14,
     fontWeight: '600',
   },
