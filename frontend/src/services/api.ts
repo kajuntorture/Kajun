@@ -67,4 +67,17 @@ export const paymentsAPI = {
     api.get(`/payments/status/${session_id}`),
 };
 
+// AI Features API
+export const aiAPI = {
+  getModes: () => api.get('/ai/modes'),
+  generateCode: (prompt: string, language: string, model: string) =>
+    api.post('/ai/code-generate', { prompt, language, model }),
+  analyzeImage: (image_base64: string, question: string, model: string) =>
+    api.post('/ai/analyze-image', { image_base64, question, model }),
+  summarize: (text: string) =>
+    api.post('/ai/summarize', { text }),
+  translate: (text: string, target_language: string) =>
+    api.post('/ai/translate', { text, target_language }),
+};
+
 export default api;

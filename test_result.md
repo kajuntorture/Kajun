@@ -210,6 +210,66 @@ backend:
         agent: "testing"
         comment: "✅ TESTED: Subscription tiers endpoint returns Free/Basic/Pro plans, update subscription works, models endpoint shows available models based on tier (Basic tier shows GPT-5.2, Claude Sonnet 4.5, Gemini 2.5 Flash)."
 
+  - task: "AI Modes API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: GET /api/ai/modes returns 6 AI modes (chat, summarize, code, translate, creative, analyze) with availability based on subscription tier. Basic tier has access to chat, summarize, code, translate, creative modes."
+
+  - task: "Text Summarization API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: POST /api/ai/summarize works for all tiers. Successfully summarized 1,000+ character text, returns summary with original_length and summary_length. Free tier users can access this feature."
+
+  - task: "Code Generation API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: POST /api/ai/code-generate works for Basic/Pro tiers. Generated Python function with proper code formatting and explanation. Free tier correctly blocked with 403 error. LLM integration working via Emergent API."
+
+  - task: "Text Translation API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: POST /api/ai/translate works for Basic/Pro tiers. Successfully translated English to Spanish. Free tier correctly blocked with 403 error. Returns translation and target_language."
+
+  - task: "Stripe Checkout API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: POST /api/payments/checkout creates Stripe checkout session successfully. Returns valid checkout URL and session_id. Integration with Stripe working correctly for Pro tier upgrade."
+
 frontend:
   - task: "Login Screen"
     implemented: true
@@ -320,3 +380,5 @@ agent_communication:
     message: "✅ COMPREHENSIVE BACKEND TESTING COMPLETE: All 7 backend tasks tested and working correctly. Key findings: (1) LLM Integration FULLY FUNCTIONAL - GPT-5.2 responding correctly via Emergent API, (2) Authentication system working with JWT tokens, (3) Subscription system functional with tier-based model access, (4) All CRUD operations for personas/conversations working, (5) Error handling working (401/422/403 responses confirmed in logs). Success rate: 92.9% (13/14 tests passed). Backend is production-ready."
   - agent: "testing"
     message: "✅ COMPREHENSIVE FRONTEND UI TESTING COMPLETE: All 6 frontend tasks tested and working perfectly on mobile (390x844). Key findings: (1) SPOOKY THEME FULLY IMPLEMENTED - Glowing lime green (#39ff14) AwoKen branding, dark backgrounds, italic fonts, spooky terminology ('New soul? Awaken'), (2) LOGIN/REGISTER FLOW - Empty logo containers with glowing borders, proper form fields, navigation working, (3) CHAT SCREEN - Model selector shows 'gpt-5-nano' (free tier), persona selector, empty state with branding, message input functional, (4) TAB NAVIGATION - All screens have AwoKen background watermarks, (5) FREE TIER RESTRICTIONS - Proper warnings for conversation limits, persona creation locks, upgrade prompts, (6) SETTINGS SCREEN - Subscription tiers (Free, Basic $4.99, Pro $9.99), upgrade buttons, current tier badges all displayed correctly. Mobile-first design working perfectly. UI is production-ready."
+  - agent: "testing"
+    message: "✅ NEW AI FEATURES TESTING COMPLETE: All 5 new AI feature endpoints tested and working perfectly. Key findings: (1) AI MODES API - Returns 6 modes with proper tier-based availability, (2) TEXT SUMMARIZATION - Works for all tiers, successfully processes long text, (3) CODE GENERATION - Works for Basic/Pro tiers, generates proper Python code with explanations, correctly blocks free users, (4) TEXT TRANSLATION - Works for Basic/Pro tiers, translates English to Spanish correctly, properly restricts free users, (5) STRIPE CHECKOUT - Creates valid checkout sessions with URLs and session IDs, (6) TIER RESTRICTIONS - Free tier properly blocked from premium features (code gen, translation) but can access summarization. All LLM integrations working via Emergent API. 100% success rate (13/13 tests passed)."

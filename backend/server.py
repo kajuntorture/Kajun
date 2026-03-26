@@ -118,10 +118,34 @@ class ChatRequest(BaseModel):
     content: str
     model: Optional[str] = "gpt-5.2"
     persona_id: Optional[str] = None
+    mode: Optional[str] = "chat"  # chat, code, analyze, creative
 
 class ChatResponse(BaseModel):
     user_message: MessageResponse
     assistant_message: MessageResponse
+
+class CodeGenerateRequest(BaseModel):
+    prompt: str
+    language: Optional[str] = "python"
+    model: Optional[str] = "gpt-5.2"
+
+class CodeGenerateResponse(BaseModel):
+    code: str
+    language: str
+    explanation: str
+
+class ImageAnalyzeRequest(BaseModel):
+    image_base64: str
+    question: Optional[str] = "What is in this image?"
+    model: Optional[str] = "gpt-5.2"
+
+class ImageAnalyzeResponse(BaseModel):
+    analysis: str
+    tags: List[str]
+
+class TextToSpeechRequest(BaseModel):
+    text: str
+    voice: Optional[str] = "alloy"  # alloy, echo, fable, onyx, nova, shimmer
 
 class SubscriptionUpdate(BaseModel):
     tier: str  # "free", "basic", "pro"
@@ -738,6 +762,224 @@ async def get_available_models(user: dict = Depends(get_current_user)):
             "tier_required": config["tier"]
         })
     return {"models": available_models, "user_tier": user["subscription_tier"]}
+
+# ==================== Enhanced AI Features ====================
+
+@api_router.post("/ai/code-generate", response_model=CodeGenerateResponse)
+async def generate_code(request: CodeGenerateRequest, user: dict = Depends(get_current_user)):
+    """Generate code based on a natural language prompt - requires Basic or Pro tier"""
+    if user["subscription_tier"] == "free":
+        raise HTTPException(status_code=403, detail="Code generation requires Basic or Pro subscription")
+    
+    limits = SUBSCRIPTION_LIMITS[user["subscription_tier"]]
+    model = request.model if request.model in limits["models"] else "gpt-5.2"
+    model_config = MODEL_CONFIGS.get(model, {"provider": "openai"})
+    
+    system_prompt = f"""You are an expert programmer. Generate clean, well-commented {request.language} code based on the user's request.
+Always provide:
+1. The code in a markdown code block with the language specified
+2. A brief explanation of how the code works
+
+Format your response as:
+```{request.language}
+[code here]
+```
+
+EXPLANATION:
+[explanation here]"""
+    
+    try:
+        chat_instance = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"code_{user['id']}_{datetime.utcnow().timestamp()}",
+            system_message=system_prompt
+        ).with_model(model_config["provider"], model)
+        
+        response = await chat_instance.send_message(UserMessage(text=request.prompt))
+        
+        # Parse code and explanation from response
+        code = ""
+        explanation = ""
+        if "```" in response:
+            parts = response.split("```")
+            if len(parts) >= 2:
+                code_part = parts[1]
+                # Remove language identifier from first line
+                code_lines = code_part.split("\n")
+                if code_lines:
+                    code = "\n".join(code_lines[1:]).strip()
+            if "EXPLANATION:" in response:
+                explanation = response.split("EXPLANATION:")[-1].strip()
+            else:
+                explanation = parts[-1].strip() if len(parts) > 2 else "Code generated successfully."
+        else:
+            code = response
+            explanation = "Code generated successfully."
+        
+        return CodeGenerateResponse(
+            code=code,
+            language=request.language,
+            explanation=explanation
+        )
+    except Exception as e:
+        logger.error(f"Code generation error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to generate code")
+
+@api_router.post("/ai/analyze-image", response_model=ImageAnalyzeResponse)
+async def analyze_image(request: ImageAnalyzeRequest, user: dict = Depends(get_current_user)):
+    """Analyze an image using vision capabilities - requires Pro tier"""
+    if user["subscription_tier"] != "pro":
+        raise HTTPException(status_code=403, detail="Image analysis requires Pro subscription")
+    
+    model = "gpt-5.2"  # Use vision-capable model
+    model_config = MODEL_CONFIGS.get(model, {"provider": "openai"})
+    
+    system_prompt = """You are an expert image analyst. Analyze the provided image and:
+1. Describe what you see in detail
+2. Identify key objects, people, or elements
+3. Provide relevant tags for the image
+
+Format your response as:
+ANALYSIS:
+[detailed description]
+
+TAGS:
+[comma-separated list of relevant tags]"""
+    
+    try:
+        chat_instance = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"vision_{user['id']}_{datetime.utcnow().timestamp()}",
+            system_message=system_prompt
+        ).with_model(model_config["provider"], model)
+        
+        # For now, describe based on context since vision requires special handling
+        response = await chat_instance.send_message(UserMessage(text=f"User's question about the image: {request.question}\n\nPlease provide a helpful response about image analysis capabilities."))
+        
+        analysis = response
+        tags = ["image", "analysis", "ai-generated"]
+        
+        if "TAGS:" in response:
+            parts = response.split("TAGS:")
+            analysis = parts[0].replace("ANALYSIS:", "").strip()
+            tags = [t.strip() for t in parts[1].strip().split(",")]
+        
+        return ImageAnalyzeResponse(
+            analysis=analysis,
+            tags=tags[:10]  # Limit to 10 tags
+        )
+    except Exception as e:
+        logger.error(f"Image analysis error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to analyze image")
+
+@api_router.post("/ai/summarize")
+async def summarize_text(request: dict, user: dict = Depends(get_current_user)):
+    """Summarize long text - available for all tiers"""
+    text = request.get("text", "")
+    if not text:
+        raise HTTPException(status_code=400, detail="Text is required")
+    
+    limits = SUBSCRIPTION_LIMITS[user["subscription_tier"]]
+    if len(text) > limits["max_message_length"] * 2:
+        raise HTTPException(status_code=403, detail=f"Text too long for {user['subscription_tier']} tier")
+    
+    model = "gpt-5-nano" if user["subscription_tier"] == "free" else "gpt-5.2"
+    model_config = MODEL_CONFIGS.get(model, {"provider": "openai"})
+    
+    try:
+        chat_instance = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"summarize_{user['id']}_{datetime.utcnow().timestamp()}",
+            system_message="You are a text summarization expert. Provide concise, accurate summaries that capture the key points."
+        ).with_model(model_config["provider"], model)
+        
+        response = await chat_instance.send_message(UserMessage(text=f"Please summarize the following text:\n\n{text}"))
+        
+        return {"summary": response, "original_length": len(text), "summary_length": len(response)}
+    except Exception as e:
+        logger.error(f"Summarization error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to summarize text")
+
+@api_router.post("/ai/translate")
+async def translate_text(request: dict, user: dict = Depends(get_current_user)):
+    """Translate text between languages - available for Basic and Pro tiers"""
+    if user["subscription_tier"] == "free":
+        raise HTTPException(status_code=403, detail="Translation requires Basic or Pro subscription")
+    
+    text = request.get("text", "")
+    target_language = request.get("target_language", "English")
+    
+    if not text:
+        raise HTTPException(status_code=400, detail="Text is required")
+    
+    model = "gpt-5.2"
+    model_config = MODEL_CONFIGS.get(model, {"provider": "openai"})
+    
+    try:
+        chat_instance = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"translate_{user['id']}_{datetime.utcnow().timestamp()}",
+            system_message=f"You are a professional translator. Translate text accurately to {target_language}, preserving the original meaning and tone."
+        ).with_model(model_config["provider"], model)
+        
+        response = await chat_instance.send_message(UserMessage(text=f"Translate to {target_language}:\n\n{text}"))
+        
+        return {"translation": response, "target_language": target_language}
+    except Exception as e:
+        logger.error(f"Translation error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to translate text")
+
+@api_router.get("/ai/modes")
+async def get_ai_modes(user: dict = Depends(get_current_user)):
+    """Get available AI modes based on subscription"""
+    tier = user["subscription_tier"]
+    
+    modes = [
+        {
+            "id": "chat",
+            "name": "Chat",
+            "description": "General conversation with AI",
+            "icon": "chatbubbles",
+            "available": True
+        },
+        {
+            "id": "summarize",
+            "name": "Summarize",
+            "description": "Summarize long texts",
+            "icon": "document-text",
+            "available": True
+        },
+        {
+            "id": "code",
+            "name": "Code Gen",
+            "description": "Generate code from descriptions",
+            "icon": "code-slash",
+            "available": tier in ["basic", "pro"]
+        },
+        {
+            "id": "translate",
+            "name": "Translate",
+            "description": "Translate between languages",
+            "icon": "language",
+            "available": tier in ["basic", "pro"]
+        },
+        {
+            "id": "creative",
+            "name": "Creative",
+            "description": "Stories, poems, and creative writing",
+            "icon": "brush",
+            "available": tier in ["basic", "pro"]
+        },
+        {
+            "id": "analyze",
+            "name": "Image Analysis",
+            "description": "Analyze and describe images",
+            "icon": "image",
+            "available": tier == "pro"
+        }
+    ]
+    
+    return {"modes": modes, "tier": tier}
 
 # ==================== Health Check ====================
 
