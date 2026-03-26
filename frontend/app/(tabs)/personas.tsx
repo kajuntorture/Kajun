@@ -46,7 +46,7 @@ export default function PersonasScreen() {
   const [newPersona, setNewPersona] = useState({
     name: '',
     system_prompt: '',
-    model_preference: 'gpt-5.2',
+    model_preference: 'gpt-5-nano',
     avatar_color: '#39ff14',
   });
   const [isCreating, setIsCreating] = useState(false);
@@ -96,7 +96,7 @@ export default function PersonasScreen() {
       setNewPersona({
         name: '',
         system_prompt: '',
-        model_preference: 'gpt-5.2',
+        model_preference: 'gpt-5-nano',
         avatar_color: '#39ff14',
       });
     } catch (error: any) {
@@ -139,8 +139,21 @@ export default function PersonasScreen() {
   };
 
   const canCreatePersona = () => {
+    if (user?.subscription_tier === 'free') return false;
     const limit = getPersonaLimit();
     return limit === -1 || personas.length < limit;
+  };
+
+  const handleCreatePress = () => {
+    if (user?.subscription_tier === 'free') {
+      Alert.alert('Upgrade Required', 'Free tier users cannot create custom personas. Upgrade to Basic or Pro to create custom AI assistants.');
+      return;
+    }
+    if (!canCreatePersona()) {
+      Alert.alert('Limit Reached', 'Upgrade your plan to create more personas');
+      return;
+    }
+    setShowCreateModal(true);
   };
 
   const renderPersona = ({ item }: { item: Persona }) => (
@@ -157,12 +170,14 @@ export default function PersonasScreen() {
           Model: {models.find(m => m.id === item.model_preference)?.name || item.model_preference}
         </Text>
       </View>
-      <TouchableOpacity
-        style={styles.deleteButton}
-        onPress={() => deletePersona(item.id)}
-      >
-        <Ionicons name="trash-outline" size={18} color="#666" />
-      </TouchableOpacity>
+      {user?.subscription_tier !== 'free' && (
+        <TouchableOpacity
+          style={styles.deleteButton}
+          onPress={() => deletePersona(item.id)}
+        >
+          <Ionicons name="trash-outline" size={18} color="#555" />
+        </TouchableOpacity>
+      )}
     </View>
   );
 
@@ -179,12 +194,20 @@ export default function PersonasScreen() {
           </Text>
         </View>
         <TouchableOpacity
-          style={[styles.addButton, !canCreatePersona() && styles.addButtonDisabled]}
-          onPress={() => canCreatePersona() ? setShowCreateModal(true) : Alert.alert('Limit Reached', 'Upgrade your plan to create more personas')}
+          style={[styles.addButton, user?.subscription_tier === 'free' && styles.addButtonDisabled]}
+          onPress={handleCreatePress}
         >
-          <Ionicons name="add" size={24} color="#0f0f0f" />
+          <Ionicons name="add" size={24} color="#0a0a0a" />
         </TouchableOpacity>
       </View>
+
+      {/* Free tier warning */}
+      {user?.subscription_tier === 'free' && (
+        <View style={styles.freeTierWarning}>
+          <Ionicons name="lock-closed" size={16} color="#f59e0b" />
+          <Text style={styles.freeTierText}>Upgrade to create custom personas</Text>
+        </View>
+      )}
 
       {isLoading ? (
         <View style={styles.loadingContainer}>
@@ -192,12 +215,19 @@ export default function PersonasScreen() {
         </View>
       ) : personas.length === 0 ? (
         <View style={styles.emptyState}>
+          <View style={styles.emptyLogoContainer} />
           <Text style={styles.emptyLogo}>AwoKen</Text>
           <Text style={styles.emptyTitle}>No personas yet</Text>
-          <Text style={styles.emptySubtitle}>Create custom AI assistants with unique personalities</Text>
-          <TouchableOpacity style={styles.createButton} onPress={() => setShowCreateModal(true)}>
-            <Text style={styles.createButtonText}>Create Persona</Text>
-          </TouchableOpacity>
+          <Text style={styles.emptySubtitle}>
+            {user?.subscription_tier === 'free'
+              ? 'Upgrade to create custom AI assistants'
+              : 'Create custom AI assistants with unique personalities'}
+          </Text>
+          {user?.subscription_tier !== 'free' && (
+            <TouchableOpacity style={styles.createButton} onPress={handleCreatePress}>
+              <Text style={styles.createButtonText}>CREATE PERSONA</Text>
+            </TouchableOpacity>
+          )}
         </View>
       ) : (
         <FlatList
@@ -224,32 +254,32 @@ export default function PersonasScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Create Persona</Text>
               <TouchableOpacity onPress={() => setShowCreateModal(false)}>
-                <Ionicons name="close" size={24} color="#666" />
+                <Ionicons name="close" size={24} color="#555" />
               </TouchableOpacity>
             </View>
 
             <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
-              <Text style={styles.inputLabel}>Name</Text>
+              <Text style={styles.inputLabel}>NAME</Text>
               <TextInput
                 style={styles.input}
                 placeholder="e.g., Creative Writer"
-                placeholderTextColor="#666"
+                placeholderTextColor="#444"
                 value={newPersona.name}
                 onChangeText={(text) => setNewPersona(prev => ({ ...prev, name: text }))}
               />
 
-              <Text style={styles.inputLabel}>System Prompt</Text>
+              <Text style={styles.inputLabel}>SYSTEM PROMPT</Text>
               <TextInput
                 style={[styles.input, styles.textArea]}
                 placeholder="Describe how this AI should behave..."
-                placeholderTextColor="#666"
+                placeholderTextColor="#444"
                 value={newPersona.system_prompt}
                 onChangeText={(text) => setNewPersona(prev => ({ ...prev, system_prompt: text }))}
                 multiline
                 numberOfLines={4}
               />
 
-              <Text style={styles.inputLabel}>Preferred Model</Text>
+              <Text style={styles.inputLabel}>PREFERRED MODEL</Text>
               <View style={styles.modelGrid}>
                 {models.map(model => (
                   <TouchableOpacity
@@ -270,7 +300,7 @@ export default function PersonasScreen() {
                 ))}
               </View>
 
-              <Text style={styles.inputLabel}>Avatar Color</Text>
+              <Text style={styles.inputLabel}>AVATAR COLOR</Text>
               <View style={styles.colorGrid}>
                 {AVATAR_COLORS.map(color => (
                   <TouchableOpacity
@@ -283,7 +313,7 @@ export default function PersonasScreen() {
                     onPress={() => setNewPersona(prev => ({ ...prev, avatar_color: color }))}
                   >
                     {newPersona.avatar_color === color && (
-                      <Ionicons name="checkmark" size={16} color="#0f0f0f" />
+                      <Ionicons name="checkmark" size={16} color="#0a0a0a" />
                     )}
                   </TouchableOpacity>
                 ))}
@@ -296,9 +326,9 @@ export default function PersonasScreen() {
               disabled={isCreating}
             >
               {isCreating ? (
-                <ActivityIndicator color="#0f0f0f" />
+                <ActivityIndicator color="#0a0a0a" />
               ) : (
-                <Text style={styles.submitButtonText}>Create Persona</Text>
+                <Text style={styles.submitButtonText}>CREATE PERSONA</Text>
               )}
             </TouchableOpacity>
           </View>
@@ -311,17 +341,19 @@ export default function PersonasScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f0f0f',
+    backgroundColor: '#0a0a0a',
     overflow: 'hidden',
   },
   backgroundText: {
     position: 'absolute',
     fontSize: 120,
-    fontWeight: 'bold',
+    fontWeight: '900',
+    fontStyle: 'italic',
     color: 'rgba(57, 255, 20, 0.02)',
     top: '35%',
     alignSelf: 'center',
-    transform: [{ rotate: '-15deg' }],
+    transform: [{ rotate: '-15deg' }, { skewX: '-5deg' }],
+    letterSpacing: 8,
     zIndex: 0,
   },
   header: {
@@ -331,18 +363,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#1a1a1a',
+    borderBottomColor: '#151515',
     zIndex: 1,
   },
   headerTitle: {
     fontSize: 24,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    fontStyle: 'italic',
     color: '#fff',
+    letterSpacing: 1,
   },
   headerSubtitle: {
-    fontSize: 12,
+    fontSize: 11,
     color: '#39ff14',
     marginTop: 2,
+    fontStyle: 'italic',
   },
   addButton: {
     width: 44,
@@ -354,12 +389,25 @@ const styles = StyleSheet.create({
     shadowColor: '#39ff14',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.5,
-    shadowRadius: 8,
+    shadowRadius: 10,
     elevation: 5,
   },
   addButtonDisabled: {
     backgroundColor: '#333',
     shadowOpacity: 0,
+  },
+  freeTierWarning: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  freeTierText: {
+    color: '#f59e0b',
+    fontSize: 12,
+    fontStyle: 'italic',
   },
   loadingContainer: {
     flex: 1,
@@ -373,26 +421,44 @@ const styles = StyleSheet.create({
     padding: 32,
     zIndex: 1,
   },
+  emptyLogoContainer: {
+    width: 70,
+    height: 70,
+    borderRadius: 20,
+    backgroundColor: 'transparent',
+    borderWidth: 2,
+    borderColor: '#39ff14',
+    marginBottom: 16,
+    shadowColor: '#39ff14',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 5,
+  },
   emptyLogo: {
-    fontSize: 42,
-    fontWeight: 'bold',
+    fontSize: 36,
+    fontWeight: '900',
+    fontStyle: 'italic',
     color: '#39ff14',
     textShadowColor: '#39ff14',
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 20,
-    letterSpacing: 2,
+    letterSpacing: 3,
     marginBottom: 16,
+    transform: [{ skewX: '-5deg' }],
   },
   emptyTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '600',
+    fontStyle: 'italic',
     color: '#fff',
   },
   emptySubtitle: {
-    fontSize: 14,
-    color: '#666',
+    fontSize: 13,
+    color: '#555',
     marginTop: 8,
     textAlign: 'center',
+    fontStyle: 'italic',
   },
   createButton: {
     backgroundColor: '#39ff14',
@@ -403,13 +469,15 @@ const styles = StyleSheet.create({
     shadowColor: '#39ff14',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.5,
-    shadowRadius: 8,
+    shadowRadius: 10,
     elevation: 5,
   },
   createButtonText: {
-    color: '#0f0f0f',
-    fontSize: 16,
-    fontWeight: '600',
+    color: '#0a0a0a',
+    fontSize: 14,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 2,
   },
   listContent: {
     padding: 16,
@@ -418,12 +486,12 @@ const styles = StyleSheet.create({
   personaCard: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: '#111',
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: 'rgba(57, 255, 20, 0.1)',
+    borderColor: '#1a1a1a',
   },
   personaAvatar: {
     width: 48,
@@ -435,42 +503,46 @@ const styles = StyleSheet.create({
   },
   personaInitial: {
     fontSize: 20,
-    fontWeight: 'bold',
-    color: '#0f0f0f',
+    fontWeight: '900',
+    fontStyle: 'italic',
+    color: '#0a0a0a',
   },
   personaContent: {
     flex: 1,
   },
   personaName: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '700',
+    fontStyle: 'italic',
     color: '#fff',
     marginBottom: 4,
   },
   personaPrompt: {
-    fontSize: 13,
-    color: '#888',
+    fontSize: 12,
+    color: '#666',
     marginBottom: 8,
+    fontStyle: 'italic',
   },
   personaModel: {
-    fontSize: 11,
+    fontSize: 10,
     color: '#39ff14',
+    fontStyle: 'italic',
   },
   deleteButton: {
     padding: 8,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    backgroundColor: 'rgba(0, 0, 0, 0.9)',
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: '#111',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: '90%',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(57, 255, 20, 0.3)',
+    borderTopWidth: 2,
+    borderTopColor: '#39ff14',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -478,31 +550,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#2a2a2a',
+    borderBottomColor: '#1a1a1a',
   },
   modalTitle: {
     fontSize: 20,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    fontStyle: 'italic',
     color: '#fff',
+    letterSpacing: 1,
   },
   modalBody: {
     padding: 16,
   },
   inputLabel: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '700',
+    fontStyle: 'italic',
     color: '#39ff14',
     marginBottom: 8,
     marginTop: 16,
+    letterSpacing: 2,
   },
   input: {
-    backgroundColor: '#0f0f0f',
+    backgroundColor: '#0a0a0a',
     borderRadius: 12,
     padding: 16,
     color: '#fff',
-    fontSize: 16,
+    fontSize: 15,
     borderWidth: 1,
-    borderColor: '#2a2a2a',
+    borderColor: '#1a1a1a',
+    fontStyle: 'italic',
   },
   textArea: {
     height: 100,
@@ -514,20 +591,21 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   modelOption: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: '#0f0f0f',
+    backgroundColor: '#0a0a0a',
     borderWidth: 1,
-    borderColor: '#2a2a2a',
+    borderColor: '#1a1a1a',
   },
   modelOptionSelected: {
-    backgroundColor: 'rgba(57, 255, 20, 0.2)',
+    backgroundColor: 'rgba(57, 255, 20, 0.15)',
     borderColor: '#39ff14',
   },
   modelOptionText: {
-    color: '#888',
-    fontSize: 13,
+    color: '#666',
+    fontSize: 12,
+    fontStyle: 'italic',
   },
   modelOptionTextSelected: {
     color: '#39ff14',
@@ -557,15 +635,17 @@ const styles = StyleSheet.create({
     shadowColor: '#39ff14',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.5,
-    shadowRadius: 8,
+    shadowRadius: 10,
     elevation: 5,
   },
   submitButtonDisabled: {
     opacity: 0.7,
   },
   submitButtonText: {
-    color: '#0f0f0f',
-    fontSize: 16,
-    fontWeight: '600',
+    color: '#0a0a0a',
+    fontSize: 14,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 2,
   },
 });

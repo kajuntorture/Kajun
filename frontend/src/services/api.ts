@@ -59,4 +59,12 @@ export const subscriptionAPI = {
   getModels: () => api.get('/models'),
 };
 
+// Payments API
+export const paymentsAPI = {
+  createCheckout: (tier: string, origin_url: string) =>
+    api.post('/payments/checkout', { tier, origin_url }),
+  getStatus: (session_id: string) =>
+    api.get(`/payments/status/${session_id}`),
+};
+
 export default api;

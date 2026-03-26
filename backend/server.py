@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -7,12 +7,13 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, EmailStr
-from typing import List, Optional
+from typing import List, Optional, Dict
 import uuid
 from datetime import datetime, timedelta
 import jwt
 import bcrypt
 from emergentintegrations.llm.chat import LlmChat, UserMessage
+from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -29,6 +30,9 @@ JWT_EXPIRATION_HOURS = 24 * 7  # 7 days
 
 # LLM API Key
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
+
+# Stripe API Key
+STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY', '')
 
 # Security
 security = HTTPBearer()
@@ -71,7 +75,7 @@ class PersonaCreate(BaseModel):
     name: str
     system_prompt: str
     model_preference: Optional[str] = "gpt-5.2"
-    avatar_color: Optional[str] = "#6366f1"
+    avatar_color: Optional[str] = "#39ff14"
 
 class PersonaResponse(BaseModel):
     id: str
@@ -122,21 +126,62 @@ class ChatResponse(BaseModel):
 class SubscriptionUpdate(BaseModel):
     tier: str  # "free", "basic", "pro"
 
-# Subscription limits
+class CheckoutRequest(BaseModel):
+    tier: str  # "basic" or "pro"
+    origin_url: str
+
+class CheckoutStatusRequest(BaseModel):
+    session_id: str
+
+# Subscription limits - FREE TIER IS VERY LIMITED
 SUBSCRIPTION_LIMITS = {
-    "free": {"messages_per_day": 10, "personas": 1, "models": ["gpt-5.2"]},
-    "basic": {"messages_per_day": 100, "personas": 5, "models": ["gpt-5.2", "claude-sonnet-4-5-20250929", "gemini-2.5-flash"]},
-    "pro": {"messages_per_day": -1, "personas": -1, "models": ["gpt-5.2", "claude-sonnet-4-5-20250929", "gemini-2.5-flash", "gpt-5.1", "claude-4-sonnet-20250514", "gemini-2.5-pro"]}
+    "free": {
+        "messages_per_day": 5,  # Very limited
+        "personas": 1,
+        "models": ["gpt-5-nano"],  # Only basic model for free
+        "features": ["basic_chat"],
+        "max_message_length": 500
+    },
+    "basic": {
+        "messages_per_day": 100,
+        "personas": 5,
+        "models": ["gpt-5.2", "gpt-5-nano", "gpt-5-mini", "claude-sonnet-4-5-20250929", "gemini-2.5-flash"],
+        "features": ["basic_chat", "chat_history", "personas"],
+        "max_message_length": 2000
+    },
+    "pro": {
+        "messages_per_day": -1,  # Unlimited
+        "personas": -1,  # Unlimited
+        "models": ["gpt-5.2", "gpt-5.1", "gpt-5", "gpt-5-mini", "gpt-5-nano", "gpt-4.1", "o4-mini", "claude-sonnet-4-5-20250929", "claude-4-sonnet-20250514", "claude-sonnet-4-6", "gemini-2.5-flash", "gemini-2.5-pro", "gemini-3-flash-preview"],
+        "features": ["basic_chat", "chat_history", "personas", "api_access", "priority_support"],
+        "max_message_length": 8000
+    }
 }
 
-# Model configurations
+# Extended model configurations
 MODEL_CONFIGS = {
-    "gpt-5.2": {"provider": "openai", "name": "GPT-5.2", "tier": "free"},
-    "gpt-5.1": {"provider": "openai", "name": "GPT-5.1", "tier": "pro"},
-    "claude-sonnet-4-5-20250929": {"provider": "anthropic", "name": "Claude Sonnet 4.5", "tier": "basic"},
-    "claude-4-sonnet-20250514": {"provider": "anthropic", "name": "Claude 4 Sonnet", "tier": "pro"},
-    "gemini-2.5-flash": {"provider": "gemini", "name": "Gemini 2.5 Flash", "tier": "basic"},
-    "gemini-2.5-pro": {"provider": "gemini", "name": "Gemini 2.5 Pro", "tier": "pro"},
+    # OpenAI Models
+    "gpt-5.2": {"provider": "openai", "name": "GPT-5.2", "tier": "basic", "description": "Latest GPT model"},
+    "gpt-5.1": {"provider": "openai", "name": "GPT-5.1", "tier": "pro", "description": "Advanced reasoning"},
+    "gpt-5": {"provider": "openai", "name": "GPT-5", "tier": "pro", "description": "Flagship model"},
+    "gpt-5-mini": {"provider": "openai", "name": "GPT-5 Mini", "tier": "basic", "description": "Fast & efficient"},
+    "gpt-5-nano": {"provider": "openai", "name": "GPT-5 Nano", "tier": "free", "description": "Free tier model"},
+    "gpt-4.1": {"provider": "openai", "name": "GPT-4.1", "tier": "pro", "description": "Enhanced GPT-4"},
+    "o4-mini": {"provider": "openai", "name": "O4 Mini", "tier": "pro", "description": "Reasoning model"},
+    # Anthropic Models
+    "claude-sonnet-4-5-20250929": {"provider": "anthropic", "name": "Claude Sonnet 4.5", "tier": "basic", "description": "Balanced performance"},
+    "claude-4-sonnet-20250514": {"provider": "anthropic", "name": "Claude 4 Sonnet", "tier": "pro", "description": "Latest Claude"},
+    "claude-sonnet-4-6": {"provider": "anthropic", "name": "Claude Sonnet 4.6", "tier": "pro", "description": "Most capable Claude"},
+    # Google Models
+    "gemini-2.5-flash": {"provider": "gemini", "name": "Gemini 2.5 Flash", "tier": "basic", "description": "Fast responses"},
+    "gemini-2.5-pro": {"provider": "gemini", "name": "Gemini 2.5 Pro", "tier": "pro", "description": "Advanced Gemini"},
+    "gemini-3-flash-preview": {"provider": "gemini", "name": "Gemini 3 Flash", "tier": "pro", "description": "Next-gen Gemini"},
+}
+
+# Subscription packages (fixed prices - DO NOT accept from frontend)
+SUBSCRIPTION_PACKAGES = {
+    "basic": {"price": 4.99, "name": "Basic Plan"},
+    "pro": {"price": 9.99, "name": "Pro Plan"}
 }
 
 # ==================== Auth Helpers ====================
@@ -186,6 +231,7 @@ async def register(user_data: UserCreate):
         "password_hash": hash_password(user_data.password),
         "name": user_data.name,
         "subscription_tier": "free",
+        "stripe_customer_id": None,
         "messages_today": 0,
         "last_message_date": datetime.utcnow().date().isoformat(),
         "created_at": datetime.utcnow()
@@ -198,8 +244,8 @@ async def register(user_data: UserCreate):
         "user_id": user_id,
         "name": "Default Assistant",
         "system_prompt": "You are a helpful, friendly AI assistant. Be concise and helpful.",
-        "model_preference": "gpt-5.2",
-        "avatar_color": "#6366f1",
+        "model_preference": "gpt-5-nano",
+        "avatar_color": "#39ff14",
         "created_at": datetime.utcnow()
     }
     await db.personas.insert_one(default_persona)
@@ -256,7 +302,11 @@ async def create_persona(persona_data: PersonaCreate, user: dict = Depends(get_c
     if limits["personas"] != -1:
         count = await db.personas.count_documents({"user_id": user["id"]})
         if count >= limits["personas"]:
-            raise HTTPException(status_code=403, detail=f"Persona limit reached for {user['subscription_tier']} tier")
+            raise HTTPException(status_code=403, detail=f"Persona limit reached for {user['subscription_tier']} tier. Upgrade to create more personas.")
+    
+    # Free users can't create custom personas
+    if user["subscription_tier"] == "free":
+        raise HTTPException(status_code=403, detail="Free tier users cannot create custom personas. Upgrade to Basic or Pro.")
     
     persona = {
         "id": str(uuid.uuid4()),
@@ -286,6 +336,19 @@ async def delete_persona(persona_id: str, user: dict = Depends(get_current_user)
 
 @api_router.post("/conversations", response_model=ConversationResponse)
 async def create_conversation(conv_data: ConversationCreate, user: dict = Depends(get_current_user)):
+    # Free users have limited conversation history
+    if user["subscription_tier"] == "free":
+        conv_count = await db.conversations.count_documents({"user_id": user["id"]})
+        if conv_count >= 3:
+            # Delete oldest conversation for free users
+            oldest = await db.conversations.find_one(
+                {"user_id": user["id"]},
+                sort=[("created_at", 1)]
+            )
+            if oldest:
+                await db.conversations.delete_one({"id": oldest["id"]})
+                await db.messages.delete_many({"conversation_id": oldest["id"]})
+    
     now = datetime.utcnow()
     conversation = {
         "id": str(uuid.uuid4()),
@@ -302,7 +365,9 @@ async def create_conversation(conv_data: ConversationCreate, user: dict = Depend
 
 @api_router.get("/conversations", response_model=List[ConversationResponse])
 async def get_conversations(user: dict = Depends(get_current_user)):
-    conversations = await db.conversations.find({"user_id": user["id"]}).sort("updated_at", -1).to_list(100)
+    # Free users only see last 3 conversations
+    limit = 3 if user["subscription_tier"] == "free" else 100
+    conversations = await db.conversations.find({"user_id": user["id"]}).sort("updated_at", -1).to_list(limit)
     return [ConversationResponse(**c) for c in conversations]
 
 @api_router.get("/conversations/{conversation_id}", response_model=ConversationResponse)
@@ -348,12 +413,25 @@ async def chat(chat_request: ChatRequest, user: dict = Depends(get_current_user)
     
     limits = SUBSCRIPTION_LIMITS[user["subscription_tier"]]
     if limits["messages_per_day"] != -1 and user.get("messages_today", 0) >= limits["messages_per_day"]:
-        raise HTTPException(status_code=403, detail=f"Daily message limit reached. Upgrade to send more messages.")
+        raise HTTPException(
+            status_code=403, 
+            detail=f"Daily message limit ({limits['messages_per_day']}) reached. Upgrade your plan for more messages!"
+        )
+    
+    # Check message length for free users
+    if len(chat_request.content) > limits["max_message_length"]:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Message too long. {user['subscription_tier'].title()} tier allows max {limits['max_message_length']} characters."
+        )
     
     # Check model access
-    model = chat_request.model or "gpt-5.2"
+    model = chat_request.model or "gpt-5-nano"
     if model not in limits["models"]:
-        raise HTTPException(status_code=403, detail=f"Model {model} not available in {user['subscription_tier']} tier")
+        raise HTTPException(
+            status_code=403, 
+            detail=f"Model '{MODEL_CONFIGS.get(model, {}).get('name', model)}' not available in {user['subscription_tier']} tier. Upgrade to access this model!"
+        )
     
     # Verify conversation ownership
     conversation = await db.conversations.find_one({"id": chat_request.conversation_id, "user_id": user["id"]})
@@ -379,10 +457,7 @@ async def chat(chat_request: ChatRequest, user: dict = Depends(get_current_user)
     }
     await db.messages.insert_one(user_message)
     
-    # Get conversation history for context
-    history = await db.messages.find({"conversation_id": chat_request.conversation_id}).sort("created_at", 1).to_list(50)
-    
-    # Build context messages
+    # Get model config
     model_config = MODEL_CONFIGS.get(model, {"provider": "openai"})
     
     try:
@@ -435,12 +510,164 @@ async def chat(chat_request: ChatRequest, user: dict = Depends(get_current_user)
         assistant_message=MessageResponse(**assistant_message)
     )
 
+# ==================== Stripe Payment Endpoints ====================
+
+@api_router.post("/payments/checkout")
+async def create_checkout_session(checkout_req: CheckoutRequest, request: Request, user: dict = Depends(get_current_user)):
+    if checkout_req.tier not in SUBSCRIPTION_PACKAGES:
+        raise HTTPException(status_code=400, detail="Invalid subscription tier")
+    
+    package = SUBSCRIPTION_PACKAGES[checkout_req.tier]
+    
+    # Build URLs from frontend origin
+    success_url = f"{checkout_req.origin_url}/payment-success?session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{checkout_req.origin_url}/settings"
+    
+    # Initialize Stripe checkout
+    host_url = str(request.base_url).rstrip('/')
+    webhook_url = f"{host_url}/api/webhook/stripe"
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+    
+    # Create checkout session
+    checkout_request = CheckoutSessionRequest(
+        amount=float(package["price"]),
+        currency="usd",
+        success_url=success_url,
+        cancel_url=cancel_url,
+        metadata={
+            "user_id": user["id"],
+            "user_email": user["email"],
+            "tier": checkout_req.tier,
+            "package_name": package["name"]
+        }
+    )
+    
+    session = await stripe_checkout.create_checkout_session(checkout_request)
+    
+    # Create payment transaction record
+    transaction = {
+        "id": str(uuid.uuid4()),
+        "session_id": session.session_id,
+        "user_id": user["id"],
+        "user_email": user["email"],
+        "amount": package["price"],
+        "currency": "usd",
+        "tier": checkout_req.tier,
+        "payment_status": "pending",
+        "status": "initiated",
+        "created_at": datetime.utcnow()
+    }
+    await db.payment_transactions.insert_one(transaction)
+    
+    return {"url": session.url, "session_id": session.session_id}
+
+@api_router.get("/payments/status/{session_id}")
+async def get_payment_status(session_id: str, request: Request, user: dict = Depends(get_current_user)):
+    # Check if already processed
+    transaction = await db.payment_transactions.find_one({"session_id": session_id})
+    if not transaction:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    
+    # If already completed, return cached status
+    if transaction.get("payment_status") == "paid":
+        return {
+            "status": "complete",
+            "payment_status": "paid",
+            "tier": transaction.get("tier")
+        }
+    
+    # Initialize Stripe checkout
+    host_url = str(request.base_url).rstrip('/')
+    webhook_url = f"{host_url}/api/webhook/stripe"
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+    
+    # Get checkout status from Stripe
+    checkout_status = await stripe_checkout.get_checkout_status(session_id)
+    
+    # Update transaction in database
+    await db.payment_transactions.update_one(
+        {"session_id": session_id},
+        {
+            "$set": {
+                "status": checkout_status.status,
+                "payment_status": checkout_status.payment_status,
+                "updated_at": datetime.utcnow()
+            }
+        }
+    )
+    
+    # If payment successful, update user subscription
+    if checkout_status.payment_status == "paid" and transaction.get("payment_status") != "paid":
+        tier = checkout_status.metadata.get("tier", transaction.get("tier"))
+        await db.users.update_one(
+            {"id": user["id"]},
+            {"$set": {"subscription_tier": tier}}
+        )
+        
+        # Update transaction to prevent double processing
+        await db.payment_transactions.update_one(
+            {"session_id": session_id},
+            {"$set": {"payment_status": "paid"}}
+        )
+    
+    return {
+        "status": checkout_status.status,
+        "payment_status": checkout_status.payment_status,
+        "amount_total": checkout_status.amount_total,
+        "currency": checkout_status.currency,
+        "tier": checkout_status.metadata.get("tier")
+    }
+
+@api_router.post("/webhook/stripe")
+async def stripe_webhook(request: Request):
+    body = await request.body()
+    signature = request.headers.get("Stripe-Signature", "")
+    
+    try:
+        host_url = str(request.base_url).rstrip('/')
+        webhook_url = f"{host_url}/api/webhook/stripe"
+        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+        
+        webhook_response = await stripe_checkout.handle_webhook(body, signature)
+        
+        # Update transaction based on webhook
+        if webhook_response.session_id:
+            await db.payment_transactions.update_one(
+                {"session_id": webhook_response.session_id},
+                {
+                    "$set": {
+                        "status": webhook_response.event_type,
+                        "payment_status": webhook_response.payment_status,
+                        "updated_at": datetime.utcnow()
+                    }
+                }
+            )
+            
+            # If payment successful, update user subscription
+            if webhook_response.payment_status == "paid":
+                tier = webhook_response.metadata.get("tier")
+                user_id = webhook_response.metadata.get("user_id")
+                if tier and user_id:
+                    await db.users.update_one(
+                        {"id": user_id},
+                        {"$set": {"subscription_tier": tier}}
+                    )
+        
+        return {"status": "success"}
+    except Exception as e:
+        logger.error(f"Webhook error: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
+
 # ==================== Subscription Endpoints ====================
 
 @api_router.post("/subscription/update")
 async def update_subscription(sub_data: SubscriptionUpdate, user: dict = Depends(get_current_user)):
     if sub_data.tier not in ["free", "basic", "pro"]:
         raise HTTPException(status_code=400, detail="Invalid subscription tier")
+    
+    # Only allow downgrade to free without payment
+    if sub_data.tier != "free":
+        raise HTTPException(status_code=400, detail="Use payment checkout to upgrade subscription")
     
     await db.users.update_one(
         {"id": user["id"]},
@@ -456,19 +683,43 @@ async def get_subscription_tiers():
                 "id": "free",
                 "name": "Free",
                 "price": 0,
-                "features": ["10 messages/day", "GPT-5.2 model", "1 custom persona", "Basic chat history"]
+                "features": [
+                    "5 messages/day",
+                    "GPT-5 Nano model only",
+                    "1 default persona",
+                    "3 conversation history",
+                    "500 char message limit"
+                ],
+                "limitations": ["Limited model access", "No custom personas", "Basic features only"]
             },
             {
                 "id": "basic",
                 "name": "Basic",
                 "price": 4.99,
-                "features": ["100 messages/day", "GPT + Claude + Gemini", "5 custom personas", "Full chat history", "Priority support"]
+                "features": [
+                    "100 messages/day",
+                    "GPT + Claude + Gemini models",
+                    "5 custom personas",
+                    "Full chat history",
+                    "2000 char message limit",
+                    "Priority support"
+                ],
+                "limitations": []
             },
             {
                 "id": "pro",
                 "name": "Pro",
                 "price": 9.99,
-                "features": ["Unlimited messages", "All premium models", "Unlimited personas", "API access", "24/7 support"]
+                "features": [
+                    "Unlimited messages",
+                    "All 13+ premium models",
+                    "Unlimited personas",
+                    "Full history & export",
+                    "8000 char message limit",
+                    "API access",
+                    "24/7 priority support"
+                ],
+                "limitations": []
             }
         ]
     }
@@ -482,16 +733,17 @@ async def get_available_models(user: dict = Depends(get_current_user)):
             "id": model_id,
             "name": config["name"],
             "provider": config["provider"],
+            "description": config.get("description", ""),
             "available": model_id in limits["models"],
             "tier_required": config["tier"]
         })
-    return {"models": available_models}
+    return {"models": available_models, "user_tier": user["subscription_tier"]}
 
 # ==================== Health Check ====================
 
 @api_router.get("/")
 async def root():
-    return {"message": "AI Chat API v1.0", "status": "running"}
+    return {"message": "AwoKen API v1.0", "status": "running"}
 
 @api_router.get("/health")
 async def health_check():

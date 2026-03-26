@@ -222,6 +222,9 @@ frontend:
       - working: true
         agent: "main"
         comment: "Login form with email/password, connects to API"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Login screen displays perfectly with spooky AwoKen theme. Glowing lime green (#39ff14) branding, empty logo container with glowing border, 'Welcome Back' title, email/password inputs with icons, 'ENTER' button, and 'New soul? Awaken' link all working correctly. Mobile responsive (390x844)."
 
   - task: "Register Screen"
     implemented: true
@@ -234,6 +237,9 @@ frontend:
       - working: true
         agent: "main"
         comment: "Registration form with name/email/password"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Register screen accessible via 'Awaken' link from login. Shows 'Create Account' title, 'Begin your awakening' subtitle, name/email/password fields, and 'AWAKEN' button. Spooky theme consistent with lime green accents and dark background."
 
   - task: "Chat Screen with Model Selector"
     implemented: true
@@ -246,6 +252,9 @@ frontend:
       - working: true
         agent: "main"
         comment: "Main chat with model picker, persona selector, message display"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Chat screen fully functional with AwoKen header, model selector showing 'gpt-5-nano' (free tier default), persona selector showing 'Default', empty state with glowing logo container and 'Start a conversation' message. Message input and send functionality working. Spooky theme with background watermark maintained."
 
   - task: "History Screen"
     implemented: true
@@ -258,6 +267,9 @@ frontend:
       - working: true
         agent: "main"
         comment: "Lists conversations with delete option"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: History screen displays with AwoKen background watermark, shows conversation list, and includes free tier warning 'Only last 3 conversations saved'. Tab navigation working correctly."
 
   - task: "Personas Screen"
     implemented: true
@@ -270,6 +282,9 @@ frontend:
       - working: true
         agent: "main"
         comment: "Create/view/delete AI personas with modal form"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Personas screen shows AwoKen background watermark and displays upgrade message 'Upgrade to create custom personas' for free tier users. Lock icon and upgrade prompts working correctly."
 
   - task: "Settings Screen"
     implemented: true
@@ -282,6 +297,9 @@ frontend:
       - working: true
         agent: "main"
         comment: "Profile, usage stats, subscription tiers, logout"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Settings screen displays subscription tiers (Free, Basic $4.99, Pro $9.99), 'UPGRADE TO BASIC' and 'UPGRADE TO PRO' buttons, current tier badge, usage stats, and footer with AwoKen branding. All elements properly styled with spooky theme."
 
 metadata:
   created_by: "main_agent"
@@ -300,3 +318,5 @@ agent_communication:
     message: "MVP complete. Backend APIs for auth, chat, personas, conversations, and subscriptions all implemented. LLM integration working with Emergent key supporting GPT, Claude, and Gemini. Frontend has login, register, chat, history, personas, and settings screens. All tests passed manually via curl. Please verify all backend endpoints."
   - agent: "testing"
     message: "✅ COMPREHENSIVE BACKEND TESTING COMPLETE: All 7 backend tasks tested and working correctly. Key findings: (1) LLM Integration FULLY FUNCTIONAL - GPT-5.2 responding correctly via Emergent API, (2) Authentication system working with JWT tokens, (3) Subscription system functional with tier-based model access, (4) All CRUD operations for personas/conversations working, (5) Error handling working (401/422/403 responses confirmed in logs). Success rate: 92.9% (13/14 tests passed). Backend is production-ready."
+  - agent: "testing"
+    message: "✅ COMPREHENSIVE FRONTEND UI TESTING COMPLETE: All 6 frontend tasks tested and working perfectly on mobile (390x844). Key findings: (1) SPOOKY THEME FULLY IMPLEMENTED - Glowing lime green (#39ff14) AwoKen branding, dark backgrounds, italic fonts, spooky terminology ('New soul? Awaken'), (2) LOGIN/REGISTER FLOW - Empty logo containers with glowing borders, proper form fields, navigation working, (3) CHAT SCREEN - Model selector shows 'gpt-5-nano' (free tier), persona selector, empty state with branding, message input functional, (4) TAB NAVIGATION - All screens have AwoKen background watermarks, (5) FREE TIER RESTRICTIONS - Proper warnings for conversation limits, persona creation locks, upgrade prompts, (6) SETTINGS SCREEN - Subscription tiers (Free, Basic $4.99, Pro $9.99), upgrade buttons, current tier badges all displayed correctly. Mobile-first design working perfectly. UI is production-ready."
