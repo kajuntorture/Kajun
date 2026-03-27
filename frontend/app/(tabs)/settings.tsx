@@ -78,10 +78,10 @@ export default function SettingsScreen() {
     setIsLoading(true);
 
     try {
-      // Get origin URL
+      // Get origin URL dynamically
       const originUrl = Platform.OS === 'web'
         ? window.location.origin
-        : 'https://ultimate-ai-suite-3.preview.emergentagent.com';
+        : process.env.EXPO_PUBLIC_BACKEND_URL || 'https://ultimate-ai-suite-3.preview.emergentagent.com';
 
       const response = await paymentsAPI.createCheckout(tierId, originUrl);
       
