@@ -9,6 +9,8 @@ import {
   ActivityIndicator,
   Linking,
   Platform,
+  Image,
+  ImageBackground,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';

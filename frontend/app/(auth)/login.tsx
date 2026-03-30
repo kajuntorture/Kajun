@@ -10,10 +10,15 @@ import {
   ScrollView,
   Alert,
   ActivityIndicator,
+  Image,
+  ImageBackground,
+  Dimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
+
+const { width, height } = Dimensions.get('window');
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -42,81 +47,85 @@ export default function Login() {
   };
 
   return (
-    <KeyboardAvoidingView
+    <ImageBackground
+      source={require('../../assets/awoken-logo.png')}
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      imageStyle={styles.backgroundImage}
+      resizeMode="cover"
     >
-      {/* Background App Name */}
-      <Text style={styles.backgroundText}>AwoKen</Text>
-      <Text style={styles.backgroundText2}>AwoKen</Text>
-      
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View style={styles.header}>
-          <View style={styles.logoContainer}>
-            {/* Empty spooky container */}
-          </View>
-          <Text style={styles.appName}>AwoKen</Text>
-          <Text style={styles.title}>Welcome Back</Text>
-          <Text style={styles.subtitle}>Sign in to continue</Text>
-        </View>
-
-        <View style={styles.form}>
-          <View style={styles.inputContainer}>
-            <Ionicons name="mail-outline" size={20} color="#39ff14" style={styles.inputIcon} />
-            <TextInput
-              style={styles.input}
-              placeholder="Email"
-              placeholderTextColor="#444"
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              keyboardType="email-address"
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.header}>
+            <Image
+              source={require('../../assets/awoken-logo.png')}
+              style={styles.logo}
+              resizeMode="contain"
             />
+            <Text style={styles.title}>Welcome Back</Text>
+            <Text style={styles.subtitle}>Sign in to continue</Text>
           </View>
 
-          <View style={styles.inputContainer}>
-            <Ionicons name="lock-closed-outline" size={20} color="#39ff14" style={styles.inputIcon} />
-            <TextInput
-              style={styles.input}
-              placeholder="Password"
-              placeholderTextColor="#444"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-            />
-            <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-              <Ionicons
-                name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                size={20}
-                color="#444"
+          <View style={styles.form}>
+            <View style={styles.inputContainer}>
+              <Ionicons name="mail-outline" size={20} color="#39ff14" style={styles.inputIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="Email"
+                placeholderTextColor="#444"
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                keyboardType="email-address"
               />
-            </TouchableOpacity>
-          </View>
+            </View>
 
-          <TouchableOpacity
-            style={[styles.button, isLoading && styles.buttonDisabled]}
-            onPress={handleLogin}
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <ActivityIndicator color="#0a0a0a" />
-            ) : (
-              <Text style={styles.buttonText}>ENTER</Text>
-            )}
-          </TouchableOpacity>
+            <View style={styles.inputContainer}>
+              <Ionicons name="lock-closed-outline" size={20} color="#39ff14" style={styles.inputIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="Password"
+                placeholderTextColor="#444"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPassword}
+              />
+              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                <Ionicons
+                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                  size={20}
+                  color="#444"
+                />
+              </TouchableOpacity>
+            </View>
 
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>New soul? </Text>
-            <TouchableOpacity onPress={() => router.push('/(auth)/register')}>
-              <Text style={styles.linkText}>Awaken</Text>
+            <TouchableOpacity
+              style={[styles.button, isLoading && styles.buttonDisabled]}
+              onPress={handleLogin}
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <ActivityIndicator color="#0a0a0a" />
+              ) : (
+                <Text style={styles.buttonText}>ENTER</Text>
+              )}
             </TouchableOpacity>
+
+            <View style={styles.footer}>
+              <Text style={styles.footerText}>New soul? </Text>
+              <TouchableOpacity onPress={() => router.push('/(auth)/register')}>
+                <Text style={styles.linkText}>Awaken</Text>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </ImageBackground>
   );
 }
 
@@ -124,67 +133,27 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#0a0a0a',
-    overflow: 'hidden',
   },
-  backgroundText: {
-    position: 'absolute',
-    fontSize: 100,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    color: 'rgba(57, 255, 20, 0.03)',
-    top: '8%',
-    left: -50,
-    transform: [{ rotate: '-15deg' }, { skewX: '-5deg' }],
-    letterSpacing: 8,
-    zIndex: 0,
+  backgroundImage: {
+    opacity: 0.1,
   },
-  backgroundText2: {
-    position: 'absolute',
-    fontSize: 100,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    color: 'rgba(57, 255, 20, 0.03)',
-    bottom: '8%',
-    right: -50,
-    transform: [{ rotate: '-15deg' }, { skewX: '-5deg' }],
-    letterSpacing: 8,
-    zIndex: 0,
+  keyboardView: {
+    flex: 1,
+    backgroundColor: 'rgba(10, 10, 10, 0.9)',
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
-    zIndex: 1,
   },
   header: {
     alignItems: 'center',
-    marginBottom: 48,
+    marginBottom: 40,
   },
-  logoContainer: {
-    width: 90,
-    height: 90,
-    borderRadius: 25,
-    backgroundColor: 'transparent',
-    borderWidth: 3,
-    borderColor: '#39ff14',
-    marginBottom: 20,
-    shadowColor: '#39ff14',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 20,
-    elevation: 10,
-  },
-  appName: {
-    fontSize: 42,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    color: '#39ff14',
+  logo: {
+    width: 180,
+    height: 180,
     marginBottom: 16,
-    textShadowColor: '#39ff14',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 25,
-    letterSpacing: 4,
-    transform: [{ skewX: '-5deg' }],
   },
   title: {
     fontSize: 26,
@@ -196,8 +165,11 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 14,
-    color: '#555',
+    color: '#39ff14',
     fontStyle: 'italic',
+    textShadowColor: '#39ff14',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 8,
   },
   form: {
     width: '100%',
@@ -205,12 +177,12 @@ const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#111',
+    backgroundColor: 'rgba(17, 17, 17, 0.9)',
     borderRadius: 12,
     paddingHorizontal: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#222',
+    borderColor: 'rgba(57, 255, 20, 0.2)',
   },
   inputIcon: {
     marginRight: 12,

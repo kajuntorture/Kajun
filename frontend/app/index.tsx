@@ -1,7 +1,9 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, Image, ImageBackground, Dimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../src/context/AuthContext';
+
+const { width, height } = Dimensions.get('window');
 
 export default function Index() {
   const { user, isLoading } = useAuth();
@@ -18,19 +20,22 @@ export default function Index() {
   }, [user, isLoading]);
 
   return (
-    <View style={styles.container}>
-      {/* Background App Name */}
-      <Text style={styles.backgroundText}>AwoKen</Text>
-      <Text style={styles.backgroundText2}>AwoKen</Text>
-      
-      {/* Main Content */}
-      <View style={styles.logoContainer}>
-        {/* Empty spooky container */}
+    <ImageBackground
+      source={require('../assets/awoken-logo.png')}
+      style={styles.container}
+      imageStyle={styles.backgroundImage}
+      resizeMode="cover"
+    >
+      <View style={styles.overlay}>
+        <Image
+          source={require('../assets/awoken-logo.png')}
+          style={styles.logo}
+          resizeMode="contain"
+        />
+        <Text style={styles.subtitle}>Ultimate AI Chat Experience</Text>
+        <ActivityIndicator size="large" color="#39ff14" style={styles.loader} />
       </View>
-      <Text style={styles.logo}>AwoKen</Text>
-      <Text style={styles.subtitle}>Ultimate AI Chat Experience</Text>
-      <ActivityIndicator size="large" color="#39ff14" style={styles.loader} />
-    </View>
+    </ImageBackground>
   );
 }
 
@@ -38,62 +43,30 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#0a0a0a',
+  },
+  backgroundImage: {
+    opacity: 0.15,
+  },
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(10, 10, 10, 0.85)',
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  backgroundText: {
-    position: 'absolute',
-    fontSize: 120,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    color: 'rgba(57, 255, 20, 0.03)',
-    top: '15%',
-    transform: [{ rotate: '-15deg' }, { skewX: '-5deg' }],
-    letterSpacing: 8,
-  },
-  backgroundText2: {
-    position: 'absolute',
-    fontSize: 120,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    color: 'rgba(57, 255, 20, 0.03)',
-    bottom: '15%',
-    transform: [{ rotate: '-15deg' }, { skewX: '-5deg' }],
-    letterSpacing: 8,
-  },
-  logoContainer: {
-    width: 100,
-    height: 100,
-    borderRadius: 30,
-    backgroundColor: 'transparent',
-    borderWidth: 3,
-    borderColor: '#39ff14',
-    marginBottom: 24,
-    shadowColor: '#39ff14',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 20,
-    elevation: 10,
   },
   logo: {
-    fontSize: 56,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    color: '#39ff14',
-    marginBottom: 8,
-    textShadowColor: '#39ff14',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 30,
-    letterSpacing: 4,
-    transform: [{ skewX: '-5deg' }],
+    width: 250,
+    height: 250,
+    marginBottom: 20,
   },
   subtitle: {
     fontSize: 14,
-    color: '#666',
+    color: '#39ff14',
     marginBottom: 32,
     fontStyle: 'italic',
     letterSpacing: 2,
+    textShadowColor: '#39ff14',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
   },
   loader: {
     marginTop: 20,

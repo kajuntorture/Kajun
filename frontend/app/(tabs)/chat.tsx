@@ -10,6 +10,8 @@ import {
   Platform,
   ActivityIndicator,
   Alert,
+  Image,
+  ImageBackground,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -68,7 +70,6 @@ export default function ChatScreen() {
     try {
       const response = await subscriptionAPI.getModels();
       setModels(response.data.models);
-      // Set default model based on user's tier
       const availableModels = response.data.models.filter((m: Model) => m.available);
       if (availableModels.length > 0) {
         setSelectedModel(availableModels[0].id);
@@ -114,7 +115,6 @@ export default function ChatScreen() {
         currentConversationId = await startNewConversation();
       }
 
-      // Optimistically add user message
       const tempUserMessage: Message = {
         id: `temp-${Date.now()}`,
         role: 'user',
@@ -131,7 +131,6 @@ export default function ChatScreen() {
         selectedPersona?.id
       );
 
-      // Replace temp message and add assistant response
       setMessages(prev => [
         ...prev.slice(0, -1),
         response.data.user_message,
@@ -142,7 +141,6 @@ export default function ChatScreen() {
     } catch (error: any) {
       const message = error.response?.data?.detail || 'Failed to send message';
       Alert.alert('Error', message);
-      // Remove optimistic message on error
       setMessages(prev => prev.slice(0, -1));
     } finally {
       setIsLoading(false);
@@ -167,9 +165,11 @@ export default function ChatScreen() {
   const renderMessage = ({ item }: { item: Message }) => (
     <View style={[styles.messageContainer, item.role === 'user' ? styles.userMessage : styles.assistantMessage]}>
       {item.role === 'assistant' && (
-        <View style={[styles.avatar, { backgroundColor: '#39ff14' }]}>
-          <Ionicons name={getModelIcon(item.model) as any} size={16} color="#0a0a0a" />
-        </View>
+        <Image
+          source={require('../../assets/awoken-logo.png')}
+          style={styles.avatarImage}
+          resizeMode="cover"
+        />
       )}
       <View style={[styles.messageBubble, item.role === 'user' ? styles.userBubble : styles.assistantBubble]}>
         <Text style={[styles.messageText, item.role === 'user' ? styles.userText : styles.assistantText]}>
@@ -183,152 +183,163 @@ export default function ChatScreen() {
   const messageLimit = getMessageLimit();
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Background App Name */}
-      <Text style={styles.backgroundText}>AwoKen</Text>
-      
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <Text style={styles.headerTitle}>AwoKen</Text>
-          <Text style={styles.headerSubtitle}>
-            {user?.messages_today || 0}{messageLimit !== -1 ? `/${messageLimit}` : ''} messages
-          </Text>
-        </View>
-        <TouchableOpacity style={styles.newChatButton} onPress={clearChat}>
-          <Ionicons name="add" size={24} color="#39ff14" />
-        </TouchableOpacity>
-      </View>
-
-      {/* Free tier warning */}
-      {user?.subscription_tier === 'free' && (
-        <View style={styles.freeTierWarning}>
-          <Ionicons name="warning" size={16} color="#f59e0b" />
-          <Text style={styles.freeTierText}>Free tier: Limited to 5 msgs/day & basic model</Text>
-        </View>
-      )}
-
-      {/* Model & Persona Selector */}
-      <View style={styles.selectorRow}>
-        <TouchableOpacity
-          style={styles.selectorButton}
-          onPress={() => setShowModelPicker(!showModelPicker)}
-        >
-          <Ionicons name={getModelIcon(selectedModel) as any} size={16} color="#39ff14" />
-          <Text style={styles.selectorText}>{selectedModelData?.name || selectedModel}</Text>
-          <Ionicons name="chevron-down" size={16} color="#555" />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.selectorButton}
-          onPress={() => setShowPersonaPicker(!showPersonaPicker)}
-        >
-          <View style={[styles.personaDot, { backgroundColor: selectedPersona?.avatar_color || '#39ff14' }]} />
-          <Text style={styles.selectorText}>{selectedPersona?.name || 'Default'}</Text>
-          <Ionicons name="chevron-down" size={16} color="#555" />
-        </TouchableOpacity>
-      </View>
-
-      {/* Model Picker Dropdown */}
-      {showModelPicker && (
-        <View style={styles.dropdown}>
-          {models.map(model => (
-            <TouchableOpacity
-              key={model.id}
-              style={[styles.dropdownItem, !model.available && styles.dropdownItemDisabled]}
-              onPress={() => {
-                if (model.available) {
-                  setSelectedModel(model.id);
-                  setShowModelPicker(false);
-                } else {
-                  Alert.alert('Upgrade Required', `${model.name} requires ${model.tier_required} tier or higher.`);
-                }
-              }}
-            >
-              <Ionicons name={MODEL_ICONS[model.provider] as any} size={18} color={model.available ? '#39ff14' : '#333'} />
-              <View style={styles.dropdownItemContent}>
-                <Text style={[styles.dropdownText, !model.available && styles.dropdownTextDisabled]}>
-                  {model.name}
-                </Text>
-                {model.description && (
-                  <Text style={styles.dropdownDescription}>{model.description}</Text>
-                )}
-              </View>
-              {!model.available && <Ionicons name="lock-closed" size={14} color="#555" />}
-            </TouchableOpacity>
-          ))}
-        </View>
-      )}
-
-      {/* Persona Picker Dropdown */}
-      {showPersonaPicker && (
-        <View style={styles.dropdown}>
-          {personas.map(persona => (
-            <TouchableOpacity
-              key={persona.id}
-              style={styles.dropdownItem}
-              onPress={() => {
-                setSelectedPersona(persona);
-                setShowPersonaPicker(false);
-              }}
-            >
-              <View style={[styles.personaDot, { backgroundColor: persona.avatar_color }]} />
-              <Text style={styles.dropdownText}>{persona.name}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      )}
-
-      {/* Messages */}
-      <KeyboardAvoidingView
-        style={styles.chatContainer}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={90}
-      >
-        {messages.length === 0 ? (
-          <View style={styles.emptyState}>
-            <View style={styles.emptyLogoContainer} />
-            <Text style={styles.emptyLogo}>AwoKen</Text>
-            <Text style={styles.emptyTitle}>Start a conversation</Text>
-            <Text style={styles.emptySubtitle}>Ask anything to begin your awakening</Text>
+    <ImageBackground
+      source={require('../../assets/awoken-logo.png')}
+      style={styles.container}
+      imageStyle={styles.backgroundImage}
+      resizeMode="cover"
+    >
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        {/* Header */}
+        <View style={styles.header}>
+          <View style={styles.headerLeft}>
+            <Image
+              source={require('../../assets/awoken-logo.png')}
+              style={styles.headerLogo}
+              resizeMode="contain"
+            />
+            <View>
+              <Text style={styles.headerTitle}>AwoKen</Text>
+              <Text style={styles.headerSubtitle}>
+                {user?.messages_today || 0}{messageLimit !== -1 ? `/${messageLimit}` : ''} messages
+              </Text>
+            </View>
           </View>
-        ) : (
-          <FlatList
-            ref={flatListRef}
-            data={messages}
-            renderItem={renderMessage}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.messagesList}
-            onContentSizeChange={() => flatListRef.current?.scrollToEnd()}
-            showsVerticalScrollIndicator={false}
-          />
-        )}
-
-        {/* Input */}
-        <View style={styles.inputContainer}>
-          <TextInput
-            style={styles.input}
-            placeholder="Type a message..."
-            placeholderTextColor="#444"
-            value={input}
-            onChangeText={setInput}
-            multiline
-            maxLength={user?.subscription_tier === 'free' ? 500 : 8000}
-          />
-          <TouchableOpacity
-            style={[styles.sendButton, (!input.trim() || isLoading) && styles.sendButtonDisabled]}
-            onPress={sendMessage}
-            disabled={!input.trim() || isLoading}
-          >
-            {isLoading ? (
-              <ActivityIndicator color="#0a0a0a" size="small" />
-            ) : (
-              <Ionicons name="send" size={20} color="#0a0a0a" />
-            )}
+          <TouchableOpacity style={styles.newChatButton} onPress={clearChat}>
+            <Ionicons name="add" size={24} color="#39ff14" />
           </TouchableOpacity>
         </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+
+        {/* Free tier warning */}
+        {user?.subscription_tier === 'free' && (
+          <View style={styles.freeTierWarning}>
+            <Ionicons name="warning" size={16} color="#f59e0b" />
+            <Text style={styles.freeTierText}>Free tier: Limited to 5 msgs/day & basic model</Text>
+          </View>
+        )}
+
+        {/* Model & Persona Selector */}
+        <View style={styles.selectorRow}>
+          <TouchableOpacity
+            style={styles.selectorButton}
+            onPress={() => setShowModelPicker(!showModelPicker)}
+          >
+            <Ionicons name={getModelIcon(selectedModel) as any} size={16} color="#39ff14" />
+            <Text style={styles.selectorText}>{selectedModelData?.name || selectedModel}</Text>
+            <Ionicons name="chevron-down" size={16} color="#555" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.selectorButton}
+            onPress={() => setShowPersonaPicker(!showPersonaPicker)}
+          >
+            <View style={[styles.personaDot, { backgroundColor: selectedPersona?.avatar_color || '#39ff14' }]} />
+            <Text style={styles.selectorText}>{selectedPersona?.name || 'Default'}</Text>
+            <Ionicons name="chevron-down" size={16} color="#555" />
+          </TouchableOpacity>
+        </View>
+
+        {/* Model Picker Dropdown */}
+        {showModelPicker && (
+          <View style={styles.dropdown}>
+            {models.map(model => (
+              <TouchableOpacity
+                key={model.id}
+                style={[styles.dropdownItem, !model.available && styles.dropdownItemDisabled]}
+                onPress={() => {
+                  if (model.available) {
+                    setSelectedModel(model.id);
+                    setShowModelPicker(false);
+                  } else {
+                    Alert.alert('Upgrade Required', `${model.name} requires a higher tier.`);
+                  }
+                }}
+              >
+                <Ionicons name={MODEL_ICONS[model.provider] as any} size={18} color={model.available ? '#39ff14' : '#333'} />
+                <View style={styles.dropdownItemContent}>
+                  <Text style={[styles.dropdownText, !model.available && styles.dropdownTextDisabled]}>
+                    {model.name}
+                  </Text>
+                </View>
+                {!model.available && <Ionicons name="lock-closed" size={14} color="#555" />}
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+
+        {/* Persona Picker Dropdown */}
+        {showPersonaPicker && (
+          <View style={styles.dropdown}>
+            {personas.map(persona => (
+              <TouchableOpacity
+                key={persona.id}
+                style={styles.dropdownItem}
+                onPress={() => {
+                  setSelectedPersona(persona);
+                  setShowPersonaPicker(false);
+                }}
+              >
+                <View style={[styles.personaDot, { backgroundColor: persona.avatar_color }]} />
+                <Text style={styles.dropdownText}>{persona.name}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+
+        {/* Messages */}
+        <KeyboardAvoidingView
+          style={styles.chatContainer}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          keyboardVerticalOffset={90}
+        >
+          {messages.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Image
+                source={require('../../assets/awoken-logo.png')}
+                style={styles.emptyLogo}
+                resizeMode="contain"
+              />
+              <Text style={styles.emptyTitle}>Start a conversation</Text>
+              <Text style={styles.emptySubtitle}>Ask anything to begin your awakening</Text>
+            </View>
+          ) : (
+            <FlatList
+              ref={flatListRef}
+              data={messages}
+              renderItem={renderMessage}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={styles.messagesList}
+              onContentSizeChange={() => flatListRef.current?.scrollToEnd()}
+              showsVerticalScrollIndicator={false}
+            />
+          )}
+
+          {/* Input */}
+          <View style={styles.inputContainer}>
+            <TextInput
+              style={styles.input}
+              placeholder="Type a message..."
+              placeholderTextColor="#444"
+              value={input}
+              onChangeText={setInput}
+              multiline
+              maxLength={user?.subscription_tier === 'free' ? 500 : 8000}
+            />
+            <TouchableOpacity
+              style={[styles.sendButton, (!input.trim() || isLoading) && styles.sendButtonDisabled]}
+              onPress={sendMessage}
+              disabled={!input.trim() || isLoading}
+            >
+              {isLoading ? (
+                <ActivityIndicator color="#0a0a0a" size="small" />
+              ) : (
+                <Ionicons name="send" size={20} color="#0a0a0a" />
+              )}
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </ImageBackground>
   );
 }
 
@@ -336,19 +347,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#0a0a0a',
-    overflow: 'hidden',
   },
-  backgroundText: {
-    position: 'absolute',
-    fontSize: 150,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    color: 'rgba(57, 255, 20, 0.02)',
-    top: '30%',
-    alignSelf: 'center',
-    transform: [{ rotate: '-15deg' }, { skewX: '-5deg' }],
-    letterSpacing: 8,
-    zIndex: 0,
+  backgroundImage: {
+    opacity: 0.05,
+  },
+  safeArea: {
+    flex: 1,
+    backgroundColor: 'rgba(10, 10, 10, 0.95)',
   },
   header: {
     flexDirection: 'row',
@@ -358,26 +363,30 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#151515',
-    zIndex: 1,
   },
   headerLeft: {
-    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerLogo: {
+    width: 40,
+    height: 40,
+    marginRight: 12,
+    borderRadius: 8,
   },
   headerTitle: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: '900',
     fontStyle: 'italic',
     color: '#39ff14',
     textShadowColor: '#39ff14',
     textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 15,
-    letterSpacing: 2,
-    transform: [{ skewX: '-5deg' }],
+    textShadowRadius: 10,
+    letterSpacing: 1,
   },
   headerSubtitle: {
     fontSize: 11,
     color: '#555',
-    marginTop: 2,
     fontStyle: 'italic',
   },
   newChatButton: {
@@ -408,18 +417,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 12,
-    zIndex: 1,
   },
   selectorButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#111',
+    backgroundColor: 'rgba(17, 17, 17, 0.9)',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
     gap: 8,
     borderWidth: 1,
-    borderColor: '#1a1a1a',
+    borderColor: 'rgba(57, 255, 20, 0.2)',
   },
   selectorText: {
     color: '#ddd',
@@ -433,14 +441,13 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   dropdown: {
-    backgroundColor: '#111',
+    backgroundColor: 'rgba(17, 17, 17, 0.95)',
     marginHorizontal: 16,
     borderRadius: 12,
     padding: 8,
     marginBottom: 8,
     borderWidth: 1,
     borderColor: 'rgba(57, 255, 20, 0.2)',
-    zIndex: 2,
     maxHeight: 300,
   },
   dropdownItem: {
@@ -464,15 +471,8 @@ const styles = StyleSheet.create({
   dropdownTextDisabled: {
     color: '#555',
   },
-  dropdownDescription: {
-    color: '#555',
-    fontSize: 11,
-    fontStyle: 'italic',
-    marginTop: 2,
-  },
   chatContainer: {
     flex: 1,
-    zIndex: 1,
   },
   emptyState: {
     flex: 1,
@@ -480,31 +480,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 32,
   },
-  emptyLogoContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 24,
-    backgroundColor: 'transparent',
-    borderWidth: 2,
-    borderColor: '#39ff14',
-    marginBottom: 16,
-    shadowColor: '#39ff14',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 15,
-    elevation: 5,
-  },
   emptyLogo: {
-    fontSize: 42,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    color: '#39ff14',
-    textShadowColor: '#39ff14',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 25,
-    letterSpacing: 3,
+    width: 150,
+    height: 150,
     marginBottom: 16,
-    transform: [{ skewX: '-5deg' }],
   },
   emptyTitle: {
     fontSize: 18,
@@ -533,12 +512,10 @@ const styles = StyleSheet.create({
   assistantMessage: {
     justifyContent: 'flex-start',
   },
-  avatar: {
+  avatarImage: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
     marginRight: 8,
   },
   messageBubble: {
@@ -551,10 +528,10 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 4,
   },
   assistantBubble: {
-    backgroundColor: '#151515',
+    backgroundColor: 'rgba(21, 21, 21, 0.95)',
     borderBottomLeftRadius: 4,
     borderWidth: 1,
-    borderColor: 'rgba(57, 255, 20, 0.1)',
+    borderColor: 'rgba(57, 255, 20, 0.2)',
   },
   messageText: {
     fontSize: 15,
@@ -572,13 +549,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     paddingBottom: 24,
-    backgroundColor: '#0a0a0a',
+    backgroundColor: 'rgba(10, 10, 10, 0.95)',
     borderTopWidth: 1,
     borderTopColor: '#151515',
   },
   input: {
     flex: 1,
-    backgroundColor: '#111',
+    backgroundColor: 'rgba(17, 17, 17, 0.95)',
     borderRadius: 24,
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -588,7 +565,7 @@ const styles = StyleSheet.create({
     maxHeight: 120,
     marginRight: 12,
     borderWidth: 1,
-    borderColor: '#1a1a1a',
+    borderColor: 'rgba(57, 255, 20, 0.2)',
     fontStyle: 'italic',
   },
   sendButton: {
